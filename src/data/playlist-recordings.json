@@ -1,0 +1,107 @@
+{
+  "playlistUrl": "https://www.youtube.com/playlist?list=PLdW0ayjzW_LCTxJGdEZ63341aTLDGJAbb",
+  "verifiedAt": "2026-10-30",
+  "selection": "First 10 videos in the playlist’s displayed order, with individual YouTube watch-page metadata verified.",
+  "videos": [
+    {
+      "id": "oZV74ghAohY",
+      "title": "Neurodiversity as an Asset - Lida Tohidi",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=oZV74ghAohY",
+      "publishedAt": "2025-07-16T15:49:36-07:00",
+      "playlistPosition": 1,
+      "thumbnail": "/images/talks/oZV74ghAohY.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/oZV74ghAohY/hqdefault.jpg"
+    },
+    {
+      "id": "eva8opKEFrQ",
+      "title": "Organizational Transformation & Innovation in Goverment - Megan Allen & Alex Stringer: SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=eva8opKEFrQ",
+      "publishedAt": "2025-07-06T16:08:37-07:00",
+      "playlistPosition": 2,
+      "thumbnail": "/images/talks/eva8opKEFrQ.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/eva8opKEFrQ/hqdefault.jpg"
+    },
+    {
+      "id": "cc_0TVKxgKY",
+      "title": "Conversation Design - Dr. Ashwini Ganeshan: SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=cc_0TVKxgKY",
+      "publishedAt": "2025-07-06T16:08:04-07:00",
+      "playlistPosition": 3,
+      "thumbnail": "/images/talks/cc_0TVKxgKY.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/cc_0TVKxgKY/hqdefault.jpg"
+    },
+    {
+      "id": "78MaAX1ha38",
+      "title": "Keyboard Accessibility - Lyssa Prince: SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=78MaAX1ha38",
+      "publishedAt": "2025-07-06T15:59:16-07:00",
+      "playlistPosition": 4,
+      "thumbnail": "/images/talks/78MaAX1ha38.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/78MaAX1ha38/hqdefault.jpg"
+    },
+    {
+      "id": "rUyBKo_i3oc",
+      "title": "Navigating Career Paths in Tech - Molly Cariker: SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=rUyBKo_i3oc",
+      "publishedAt": "2025-07-06T15:57:33-07:00",
+      "playlistPosition": 5,
+      "thumbnail": "/images/talks/rUyBKo_i3oc.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/rUyBKo_i3oc/hqdefault.jpg"
+    },
+    {
+      "id": "tfxJzaK4Rxc",
+      "title": "A Day in the Life of a Solution Architect - Natasha Martin: SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=tfxJzaK4Rxc",
+      "publishedAt": "2025-04-23T18:14:41-07:00",
+      "playlistPosition": 6,
+      "thumbnail": "/images/talks/tfxJzaK4Rxc.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/tfxJzaK4Rxc/hqdefault.jpg"
+    },
+    {
+      "id": "N71ZtWr9qM8",
+      "title": "Introduction to Parallelism - Crystal Schmidt: SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=N71ZtWr9qM8",
+      "publishedAt": "2025-04-23T17:53:27-07:00",
+      "playlistPosition": 7,
+      "thumbnail": "/images/talks/N71ZtWr9qM8.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/N71ZtWr9qM8/hqdefault.jpg"
+    },
+    {
+      "id": "WJo7LNQcEms",
+      "title": "Ada Lovelace - Emerald Stocco: SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=WJo7LNQcEms",
+      "publishedAt": "2025-04-23T17:51:45-07:00",
+      "playlistPosition": 8,
+      "thumbnail": "/images/talks/WJo7LNQcEms.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/WJo7LNQcEms/hqdefault.jpg"
+    },
+    {
+      "id": "mRpQI6BGFJc",
+      "title": "Skills in Disguise - Katherine Ferrell: SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=mRpQI6BGFJc",
+      "publishedAt": "2025-04-23T17:29:17-07:00",
+      "playlistPosition": 9,
+      "thumbnail": "/images/talks/mRpQI6BGFJc.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/mRpQI6BGFJc/hqdefault.jpg"
+    },
+    {
+      "id": "OlZbcQqlKtM",
+      "title": "Coding Bootcamp Panel - SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=OlZbcQqlKtM",
+      "publishedAt": "2024-09-07T13:07:39-07:00",
+      "playlistPosition": 10,
+      "thumbnail": "/images/talks/OlZbcQqlKtM.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/OlZbcQqlKtM/hqdefault.jpg"
+    }
+  ]
+}

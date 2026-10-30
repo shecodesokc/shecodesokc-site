@@ -1,0 +1,10 @@
+# Legacy Netlify configuration retained for reference/rollback only.
+# Cloudflare uses wrangler.jsonc; this file does not enable forms on Cloudflare.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[[redirects]]
+  from = "/work/me/"
+  to = "/work/me"
+  status = 301

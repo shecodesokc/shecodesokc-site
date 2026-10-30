@@ -1,0 +1,104 @@
+# Cloudflare forms: setup and operating notes
+
+## Current status
+
+`worker/forms.mjs` accepts ordinary HTML POSTs at `/api/forms` and stores validated submissions in a dedicated private D1 database before returning a receipt. Astro pages remain static; no framework or SSR adapter was added. All four forms work without JavaScript when enabled.
+
+**Real services remain unconfigured and forms are disabled by default.** No database, binding, real credential, notification endpoint, outbound mail, external account, or production route was created. Unit tests use in-memory SQLite and mocked network, not a deployed D1 service or Cloudflare runtime.
+
+## Owner decisions before activation
+
+1. Which Cloudflare account owns the forms database, and which organizers may read/export/delete submissions?
+2. Will organizers review the D1 console manually, or use an authenticated webhook integration for alerts? Which approved recipients and operator own delivery failures?
+3. Approve a retention period and clear privacy/consent wording before real personal data is collected. The source proposes 30 days, configurable from 1 to 90. Scheduled deletion depends on the schedule running; backups and exports need separate handling.
+4. Choose a newsletter provider with its own confirmation and unsubscribe process. The form stores an explicit opt-in request, not an active subscription. It sends no newsletter or confirmation email.
+5. Which exact HTTPS preview/production origins should accept submissions? Public preview, production publication, and DNS changes remain separate authorizations.
+
+## Required configuration
+
+Never commit real secrets. Use an explicitly authorized Cloudflare secret-management flow.
+
+| Setting | Meaning |
+|---|---|
+| `FORMS_DB` | D1 binding to the dedicated forms database, not Supabase or an unrelated existing database |
+| `FORMS_ENABLED` | Literal `true` to accept submissions; defaults to `false` |
+| `FORM_ALLOWED_ORIGINS` | Comma-separated exact HTTPS origins, without paths, trailing slashes or wildcards |
+| `FORM_RATE_LIMIT_SECRET` | At least 32 characters of securely generated secret entropy for HMACs; do not reuse test fixtures |
+| `FORM_RETENTION_DAYS` | Integer 1 to 90; proposed default 30, subject to approval |
+| `FORM_NOTIFICATION_MODE` | `manual` for private console review or `webhook` for durable notification attempts |
+| `FORM_NOTIFICATION_URL` | Webhook mode only: one operator-configured HTTPS endpoint, never a submitter-controlled URL |
+| `FORM_NOTIFICATION_TOKEN` | Webhook mode only: secret bearer token of at least 32 characters |
+| `PUBLIC_FORMS_ENABLED` | Separate public build-time UI switch; set to `true` and rebuild only after runtime readiness |
+
+GitHub Actions reads `PUBLIC_FORMS_ENABLED` from a repository variable. It is not a secret and does not configure the runtime switch.
+
+After provisioning is separately authorized, add a `d1_databases` entry in `wrangler.jsonc` with binding `FORMS_DB`, the chosen name, the confirmed database ID, and `migrations_dir: "worker/migrations"`. The checked-in config deliberately contains no real or placeholder database ID. Apply `worker/migrations/0001_forms.sql` only to that confirmed dedicated database, and inspect its table/indexes before enabling forms. The workflow does not provision D1 or apply migrations. Supabase is not touched.
+
+The config routes `/api/forms` and `/api/forms/` to the Worker, binds static files as `ASSETS`, and defines ten-minute maintenance. A future authorized deployment installs this schedule; verify it actually runs. Static requests do not need to invoke the form handler. No production domain/DNS changes are included.
+
+## Acceptance and errors
+
+- New submissions get an HTML `201` only after a successful D1 insert. Identical recent retries get `200` only when the stored record is found. Receipts confirm storage, not email delivery or reply time.
+- Newsletter receipts explicitly state that mailing-list enrollment is not confirmed.
+- Disabled/missing configuration or database failure returns `503`, not a thank-you redirect.
+- Invalid data returns `400`, cross-origin browser requests `403`, unsupported content type `415`, oversize body `413`, and exhausted quota `429`. No submitted values are echoed into response HTML or URLs.
+- Error pages support browser Back navigation without JavaScript. `/thanks` explicitly says it is not a receipt and is never used to fake acceptance.
+- The build-time UI defaults to disabled buttons and a clear notice. Do not enable it until the runtime is ready.
+
+## Validation and abuse limitations
+
+The handler accepts only URL-encoded bodies with a **64 KiB streamed byte limit**, large enough for the allowed fully percent-encoded Unicode fields. It validates field names, uniqueness, required values, lengths, enum choices, email shape, HTTPS job URLs without credentials, control characters, newsletter consent, and a honeypot. SQL values are bound parameters; stored text is not rendered by the Worker.
+
+An exact allowlisted request origin must match `Origin`, or same-origin `Referer` when older browsers omit Origin. `Sec-Fetch-Site` is checked when provided. These checks help reject cross-site browser submissions; **they do not authenticate users or stop bots that forge headers**.
+
+Cloudflare's trusted `CF-Connecting-IP` is HMACed before storage. No raw IP is stored. Daily client hashes rotate at UTC midnight; the rolling counter also checks the previous day's hash. In the same atomic insert statement the handler enforces:
+
+- At most 5 saved submissions per IP-derived identity over ten minutes, including across midnight.
+- At most 20 saved submissions per IP-derived identity per UTC day.
+- At most 1,000 saved submissions overall per UTC day.
+- Identical content from the same client/form is deduplicated over a rolling ten-minute window, including bucket/midnight boundaries. Later identical submissions may be new records.
+
+The content fingerprint is a separate HMAC retained with its row. Rotating the secret resets counters/deduplication. Shared networks share limits. These controls count saved records, not invalid attempts; they do not prevent distributed abuse or request-cost abuse. Evaluate separately authorized edge/rate rules and operational alerts before launch. Mandatory JavaScript CAPTCHA is deliberately absent to preserve no-JS use.
+
+Do not run behind a different proxy that trusts client-supplied `CF-Connecting-IP`. There is no public read/export/admin endpoint. The Worker logs no fields, emails, IPs or tokens; review platform logging and least-privilege operator access too. Intended private access is not a claim of a completed security audit.
+
+## Organizer review, export, and retention
+
+Authorized organizers inspect `form_submissions` through their Cloudflare account. `fields_json` holds the fields, `form_name` the workflow, and `created_at`/`expires_at` UTC Unix milliseconds. Jobs still need manual review before publication.
+
+Export only to an authorized private destination. Prefer JSON for initial review. Treat all values as untrusted: if converting to CSV, neutralize spreadsheet-formula prefixes and inspect import settings rather than opening raw user-supplied CSV. Never publish database exports alongside site assets.
+
+Newsletter rows include `consent: "yes"` and the recorded request time. Use the selected provider's confirmation/unsubscribe flow before enrollment; never add job/volunteer contact addresses to the list automatically.
+
+Maintenance deletes rows after `expires_at`; stopped schedules, account issues or broken bindings stop deletion. Observe and monitor maintenance. Exported copies and provider backup retention require their own approved process.
+
+## Optional notification integration
+
+In webhook mode, acceptance and pending notification state are saved in the same row. Background delivery is attempted after storage, with scheduled retries. HTTP requests time out after five seconds and refuse redirects to avoid forwarding the bearer token to a redirected host.
+
+Headers are `Content-Type: application/json`, `Authorization: Bearer <runtime secret>`, and `Idempotency-Key: form-submission-<UUID>`.
+
+The payload contains metadata only:
+
+```json
+{
+  "event": "form_submission.saved",
+  "submissionId": "<UUID>",
+  "form": "ask",
+  "createdAt": "<ISO timestamp>"
+}
+```
+
+No names, email addresses or messages are forwarded. The chosen service must authenticate, durably accept/deduplicate by idempotency key, and alert a fixed approved recipient. Recipients never come from user fields. HTTP `2xx` means endpoint acceptance, not inbox delivery or human receipt.
+
+Rows are leased during sending, retried with backoff, and marked `failed` after five attempts. This is at-least-once delivery: crashes after remote acceptance can cause retries, so the receiver must deduplicate. Each ten-minute run retries at most ten eligible rows. An operator must inspect failed/pending rows; no external alerting service is configured here. Cleanup still runs if intake is disabled but its D1 binding remains configured.
+
+## Verification before launch
+
+1. Run `npm test` and `npm run build`. Unit tests exercise actual SQLite statements through a D1-shaped adapter and mocked requests, not production Cloudflare infrastructure.
+2. Review migration, provision only the approved dedicated database, configure origins/secret/review/retention, and verify the real binding. Keep UI disabled until ready.
+3. On an authorized isolated preview, submit all four forms without JavaScript. Test invalid fields, repeated requests and deliberate unavailable-storage cases. Verify every saved receipt against a real row.
+4. Confirm no public route can read records; review account roles, logging, export access and privacy wording.
+5. For webhook mode, use an approved test destination. Verify metadata-only authenticated alerts, idempotency, retries and exhausted failures. No real mail until sending is authorized.
+6. Observe maintenance and remove only disposable test data. Configure newsletter enrollment separately.
+7. Enable `PUBLIC_FORMS_ENABLED` and rebuild only after these checks. Production/DNS approval and the remaining `DEPLOY.md` gates still apply.

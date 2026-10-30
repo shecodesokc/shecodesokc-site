@@ -1,0 +1,62 @@
+---
+import Base from '../layouts/Base.astro';
+import EventRow from '../components/EventRow.astro';
+import { site, groups } from '../config/site';
+import { ourUpcoming, ourPast, othersUpcoming, fetchedAt, fullDate } from '../lib/events';
+
+const selfSlug = groups.find((g) => g.self)?.slug ?? 'shecodesokc';
+const icalUrl = `https://www.meetup.com/${selfSlug}/events/ical/`;
+const otherGroups = groups.filter((g) => !g.self);
+---
+<Base title="Events" description="Upcoming SheCodesOKC meetups and events from other Techlahoma groups in Oklahoma.">
+  <section class="section" style="padding-bottom: 24px">
+    <div class="wrap">
+      <h1>Events</h1>
+      <p class="lede">We meet once a month, usually on a weekday evening. RSVPs happen on Meetup so you'll get reminders and any last-minute changes.</p>
+      <p style="display:flex; flex-wrap:wrap; gap:10px">
+        <a class="btn btn-pink" href={site.meetup} target="_blank" rel="noopener">RSVP on Meetup</a>
+        <a class="btn btn-outline" href={icalUrl}>Subscribe to our calendar</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 24px">
+    <div class="wrap">
+      <div class="section-head"><h2>SheCodesOKC, coming up</h2></div>
+      {ourUpcoming.length ? (
+        <ul class="events">{ourUpcoming.map((e) => <EventRow event={e} />)}</ul>
+      ) : (
+        <p class="empty-note">No date posted yet. Follow the <a href={site.meetup}>Meetup group</a> to hear first, or <a href={site.slack}>say hi in Slack</a>.</p>
+      )}
+    </div>
+  </section>
+
+  <section class="section tint">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Other Techlahoma groups</h2>
+        <p>Free meetups across Oklahoma. We show {otherGroups.map((g) => g.name).join(', ')}.</p>
+      </div>
+      {othersUpcoming.length ? (
+        <ul class="events">{othersUpcoming.map((e) => <EventRow event={e} showGroup />)}</ul>
+      ) : (
+        <p class="empty-note">Nothing posted yet. See every group at <a href={site.techlahoma}>techlahoma.org</a>.</p>
+      )}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Where we've been</h2>
+        <p>Looking for the talk? Most are on our <a href="/speakers">speakers page</a>.</p>
+      </div>
+      {ourPast.length ? (
+        <ul class="events">{ourPast.slice(0, 12).map((e) => <EventRow event={e} past />)}</ul>
+      ) : (
+        <p class="empty-note">Past events will appear here after the first build with live Meetup data.</p>
+      )}
+      {fetchedAt && <p style="margin-top:20px; font-size:0.9rem; color:var(--ink-soft)">Event list refreshed from Meetup on {fullDate(fetchedAt)}.</p>}
+    </div>
+  </section>
+</Base>

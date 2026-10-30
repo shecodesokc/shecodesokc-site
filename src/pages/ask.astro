@@ -1,0 +1,62 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../config/site';
+import { formsEnabled } from '../config/forms';
+---
+<Base title="Ask us" description="Send SheCodesOKC a question, pitch a talk, or ask about sponsoring a meetup.">
+  <section class="section" style="padding-bottom: 24px">
+    <div class="wrap">
+      <h1>Ask us anything</h1>
+      <p class="lede">Questions, ideas, a talk you'd like to give, a company that wants to sponsor. One form, and a real organizer reads it.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 24px" id="sponsor">
+    <div class="wrap">
+      <form class="form" name="ask" method="POST" action="/api/forms" aria-describedby="ask-status">
+        <input type="hidden" name="form-name" value="ask" />
+        <p class="hidden" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label></p>
+        <p id="ask-status">{formsEnabled ? 'Submissions are saved for organizer review. Please do not include sensitive information.' : 'Online submissions are not switched on yet. Please contact us through Techlahoma Slack below.'}</p>
+
+        <div class="row">
+          <div class="field">
+            <label for="name">Your name</label>
+            <input id="name" name="name" required maxlength="80" autocomplete="name" />
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" required maxlength="254" autocomplete="email" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="topic">What's this about?</label>
+          <select id="topic" name="topic">
+            <option value="question">A question about the group</option>
+            <option value="speak">I'd like to give a talk</option>
+            <option value="sponsor">Sponsoring or hosting a meetup</option>
+            <option value="idea">An idea or suggestion</option>
+            <option value="other">Something else</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="message">Message</label>
+          <textarea id="message" name="message" required maxlength="4000" placeholder="If it's a talk, tell us the topic and roughly how long. If it's a question, just ask."></textarea>
+        </div>
+
+        <div>
+          <button class="btn btn-pink" type="submit" disabled={!formsEnabled}>Send message</button>
+        </div>
+        <p style="font-size:0.9rem; color:var(--ink-soft)">Prefer chat? Find us in {site.slackChannel} on <a href={site.slack}>Techlahoma Slack</a>.</p>
+      </form>
+    </div>
+  </section>
+
+  <script>
+    // Pre-select the topic when linked as /ask?topic=speak
+    const topic = new URLSearchParams(location.search).get('topic');
+    const select = document.getElementById('topic') as HTMLSelectElement | null;
+    if (topic && select && [...select.options].some((o) => o.value === topic)) select.value = topic;
+  </script>
+</Base>

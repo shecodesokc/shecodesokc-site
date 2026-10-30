@@ -1,0 +1,29 @@
+---
+import RecordingThumbnail from './RecordingThumbnail.astro';
+
+interface Props {
+  name: string;
+  sub?: string;
+  photo?: string;
+  links?: { linkedin?: string; github?: string; website?: string };
+  featured?: boolean;
+  badge?: string;
+  thumbnail?: { src: string; href: string; alt: string };
+}
+const { name, sub, photo, links, featured = false, badge, thumbnail } = Astro.props;
+const initials = name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
+---
+<article class:list={['person', { featured }]}>
+  {badge && <span class="badge">{badge}</span>}
+  {thumbnail ? <RecordingThumbnail {...thumbnail} /> : photo ? <img class="photo" src={photo} alt="" width="72" height="72" loading="lazy" /> : <div class="initials" aria-hidden="true">{initials}</div>}
+  <h3>{name}</h3>
+  {sub && <p class="sub">{sub}</p>}
+  <div class="body"><slot /></div>
+  {links && (links.linkedin || links.github || links.website) && (
+    <div class="links">
+      {links.website && <a href={links.website}>Website</a>}
+      {links.linkedin && <a href={links.linkedin}>LinkedIn</a>}
+      {links.github && <a href={links.github}>GitHub</a>}
+    </div>
+  )}
+</article>

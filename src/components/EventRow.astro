@@ -1,0 +1,20 @@
+---
+import { day, month, weekday, time, venueName, type MeetupEvent } from '../lib/events';
+import { groups } from '../config/site';
+interface Props { event: MeetupEvent; past?: boolean; showGroup?: boolean }
+const { event, past = false, showGroup = false } = Astro.props;
+const isSelf = groups.find((g) => g.slug === event.group)?.self;
+---
+<li class:list={['event', { past }]}>
+  <div class="when" aria-hidden="true">
+    <div class="day">{day(event.start)}</div>
+    <div class="month">{month(event.start)}</div>
+  </div>
+  <div>
+    {showGroup && <span class:list={['group-tag', { self: isSelf }]}>{event.groupName}</span>}
+    <h3><a href={event.url} target="_blank" rel="noopener">{event.title}</a></h3>
+    <p class="meta">
+      {weekday(event.start)} at {time(event.start)}{event.location ? `, ${venueName(event.location)}` : ''}
+    </p>
+  </div>
+</li>

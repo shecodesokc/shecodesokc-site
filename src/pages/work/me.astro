@@ -1,0 +1,120 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="My work profile" description="Add, edit, or remove your SheCodesOKC looking-for-work profile.">
+  <section class="section" style="padding-bottom: 24px">
+    <div class="wrap">
+      <h1>My work profile</h1>
+      <p class="lede">Sign in with your email, no password needed. Your profile is yours: edit it anytime, hide it, or delete it for good.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 24px">
+    <div class="wrap">
+      <!-- State 0: not configured -->
+      <div id="not-configured" class="notice hidden">Profiles aren't switched on yet. An organizer needs to add the Supabase keys (see the README).</div>
+
+      <!-- State 1: sign in -->
+      <form id="signin" class="form hidden">
+        <div class="field">
+          <label for="signin-email">Email</label>
+          <input id="signin-email" type="email" required autocomplete="email" placeholder="you@example.com" />
+          <span class="hint">We'll email you a sign-in link. Use the same email next time to get back to your profile.</span>
+        </div>
+        <div><button class="btn btn-ink" type="submit" id="signin-submit">Email me a sign-in link</button></div>
+        <div id="signin-status" class="notice hidden" role="status"></div>
+      </form>
+
+      <!-- State 2: edit profile -->
+      <form id="profile" class="form hidden">
+        <div class="notice" style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center">
+          <span>Signed in as <strong id="who"></strong></span>
+          <button class="btn btn-outline btn-small" type="button" id="signout">Sign out</button>
+        </div>
+
+        <fieldset id="profile-fields" disabled style="border:0; padding:0; margin:0; min-width:0; display:grid; gap:16px">
+        <legend class="sr-only">Your public work profile</legend>
+        <div class="row">
+          <div class="field">
+            <label for="name">Name</label>
+            <input id="name" name="name" required maxlength="80" />
+          </div>
+          <div class="field">
+            <label for="headline">Headline</label>
+            <input id="headline" name="headline" required maxlength="120" placeholder="Front-end developer, 3 years React" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="looking_for">What are you looking for?</label>
+          <textarea id="looking_for" name="looking_for" maxlength="400" placeholder="Role types, industries, anything that helps a hiring manager know if it's a fit."></textarea>
+        </div>
+
+        <div class="field">
+          <label for="skills">Skills</label>
+          <input id="skills" name="skills" maxlength="300" placeholder="TypeScript, SQL, accessibility, teaching" />
+          <span class="hint">A short comma-separated list is plenty.</span>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="location">Location</label>
+            <input id="location" name="location" maxlength="80" placeholder="Oklahoma City" />
+          </div>
+          <div class="field">
+            <label for="work_style">Work setup</label>
+            <select id="work_style" name="work_style">
+              <option value="any">Open to any setup</option>
+              <option value="in-person">In person</option>
+              <option value="hybrid">Hybrid</option>
+              <option value="remote">Remote</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="contact_email">Contact email (shown publicly)</label>
+            <input id="contact_email" name="contact_email" type="email" maxlength="120" />
+            <span class="hint">Leave blank if you'd rather people reach you on LinkedIn.</span>
+          </div>
+          <div class="field">
+            <label for="linkedin">LinkedIn</label>
+            <input id="linkedin" name="linkedin" maxlength="200" placeholder="linkedin.com/in/you" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="github">GitHub</label>
+            <input id="github" name="github" maxlength="200" placeholder="github.com/you" />
+          </div>
+          <div class="field">
+            <label for="website">Website or portfolio</label>
+            <input id="website" name="website" maxlength="200" />
+          </div>
+        </div>
+
+        <div class="field check">
+          <input id="visible" name="visible" type="checkbox" checked />
+          <label for="visible">Show my profile on the public list</label>
+        </div>
+
+        <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center">
+          <button class="btn btn-pink" type="submit" id="save">Save profile</button>
+          <button class="btn btn-outline" type="button" id="delete">Delete my profile</button>
+        </div>
+        </fieldset>
+        <div id="profile-status" class="notice hidden" role="status"></div>
+        <div><button id="retry-profile" class="btn btn-outline hidden" type="button">Try loading again</button></div>
+      </form>
+    </div>
+  </section>
+
+  <script>
+    import { supabase } from '../../lib/supabase';
+    import { initProfileEditor } from '../../lib/profile-editor';
+
+    initProfileEditor({ client: supabase });
+  </script>
+</Base>

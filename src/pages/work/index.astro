@@ -1,0 +1,72 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Looking for work" description="SheCodesOKC members who are open to new roles in Oklahoma City and remote.">
+  <section class="section" style="padding-bottom: 24px">
+    <div class="wrap">
+      <h1>Members looking for work</h1>
+      <p class="lede">Hiring? These members are open to hearing from you. Looking? Add yourself, and take it down whenever you want.</p>
+      <p style="display:flex; flex-wrap:wrap; gap:10px">
+        <a class="btn btn-pink" href="/work/me">Add or edit my profile</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 24px">
+    <div class="wrap">
+      <div id="profiles" class="people" aria-live="polite">
+        <p class="empty-note" id="loading">Loading profiles…</p>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import { supabase, configured, escapeHtml, safeUrl, type WorkProfile } from '../../lib/supabase';
+
+    const root = document.getElementById('profiles')!;
+    const styleLabel: Record<string, string> = { 'in-person': 'In person', hybrid: 'Hybrid', remote: 'Remote', any: 'Open to any setup' };
+
+    function card(p: WorkProfile) {
+      const initials = p.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
+      const links: string[] = [];
+      const web = safeUrl(p.website), li = safeUrl(p.linkedin), gh = safeUrl(p.github);
+      if (p.contact_email) links.push(`<a href="mailto:${escapeHtml(p.contact_email)}">Email</a>`);
+      if (li) links.push(`<a href="${escapeHtml(li)}" rel="noopener" target="_blank">LinkedIn</a>`);
+      if (gh) links.push(`<a href="${escapeHtml(gh)}" rel="noopener" target="_blank">GitHub</a>`);
+      if (web) links.push(`<a href="${escapeHtml(web)}" rel="noopener" target="_blank">Website</a>`);
+      const meta = [p.location, styleLabel[p.work_style] ?? ''].filter(Boolean).join(', ');
+      return `<article class="person">
+        <div class="initials" aria-hidden="true">${escapeHtml(initials)}</div>
+        <h3>${escapeHtml(p.name)}</h3>
+        <p class="sub">${escapeHtml(p.headline)}</p>
+        ${meta ? `<p class="sub" style="font-size:0.95rem">${escapeHtml(meta)}</p>` : ''}
+        ${p.looking_for ? `<p class="body">${escapeHtml(p.looking_for)}</p>` : ''}
+        ${p.skills ? `<p class="body"><strong>Skills:</strong> ${escapeHtml(p.skills)}</p>` : ''}
+        ${links.length ? `<div class="links">${links.join('')}</div>` : ''}
+      </article>`;
+    }
+
+    async function load() {
+      if (!configured || !supabase) {
+        root.innerHTML = `<p class="empty-note">Profiles aren't switched on yet. An organizer needs to add the Supabase keys (see the README).</p>`;
+        return;
+      }
+      try {
+        const { data, error } = await supabase
+          .from('work_profiles')
+          .select('*')
+          .eq('visible', true)
+          .order('updated_at', { ascending: false });
+        if (error) throw error;
+        if (!data?.length) {
+          root.innerHTML = `<p class="empty-note">Nobody has added a profile yet. <a href="/work/me">Be the first.</a></p>`;
+          return;
+        }
+        root.innerHTML = (data as WorkProfile[]).map(card).join('');
+      } catch {
+        root.innerHTML = `<p class="empty-note">Couldn't load profiles right now. Try refreshing in a minute.</p>`;
+      }
+    }
+    load();
+  </script>
+</Base>

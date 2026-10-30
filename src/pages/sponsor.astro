@@ -1,0 +1,60 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../config/site';
+
+// Confirm sponsorship benefits with the organizers before publication.
+const tiers = [
+  {
+    name: 'Host a meetup',
+    what: 'Open your office for one evening. We bring the people and the talk, you bring the room and a projector.',
+    gets: ['A few minutes at the mic to talk about your team', 'Your logo on that month\'s event page', 'First look at members who are job hunting'],
+  },
+  {
+    name: 'Feed a meetup',
+    what: 'Cover pizza or snacks for one evening. Contact us to discuss the budget.',
+    gets: ['A thank-you from the stage and on the event page', 'Your logo on this site for the month'],
+  },
+  {
+    name: 'Season sponsor',
+    what: 'Support a full year of meetups. Talk to us about what that looks like for your budget.',
+    gets: ['Logo in the footer of every page for the year', 'A mention at every meetup', 'A post to our Slack channel when you are hiring', 'Help running a hiring night or workshop'],
+  },
+];
+---
+<Base title="Sponsor" description="How companies can sponsor or host a SheCodesOKC meetup.">
+  <section class="section" style="padding-bottom: 24px">
+    <div class="wrap">
+      <h1>Sponsor a meetup</h1>
+      <p class="lede">Our meetups are free, which means someone covers the room and the pizza. Sponsors meet 500+ women and non-binary technologists in Oklahoma City, many of them hiring-ready.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 24px">
+    <div class="wrap">
+      <div class="connect">
+        {tiers.map((t) => (
+          <div class="card" style="border:2px solid var(--lilac-line); border-radius:10px; padding:24px">
+            <h3>{t.name}</h3>
+            <p style="color:var(--ink-soft)">{t.what}</p>
+            <ul style="padding-left:18px; margin:12px 0 0">
+              {t.gets.map((g) => <li style="margin-bottom:6px">{g}</li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p style="display:flex; flex-wrap:wrap; gap:10px; margin-top:32px">
+        <a class="btn btn-pink" href="/ask?topic=sponsor">Talk to us about sponsoring</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="section tint">
+    <div class="wrap">
+      <div class="section-head"><h2>Who's helped so far</h2></div>
+      <div class="sponsors" style="font-size:1.1rem; font-weight:700">
+        {site.sponsors.map((s) => <a href={s.url}>{s.name}</a>)}
+      </div>
+      <p style="margin-top:20px; color:var(--ink-soft)">Sponsorship of SheCodesOKC goes through <a href={site.techlahoma}>Techlahoma</a>, a 501(c)(3), so it may be tax-deductible. We'll point you to the right person.</p>
+    </div>
+  </section>
+</Base>

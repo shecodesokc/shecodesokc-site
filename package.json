@@ -1,0 +1,17 @@
+{
+  "name": "shecodesokc",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "fetch-events": "node scripts/fetch-events.mjs",
+    "build": "node scripts/fetch-events.mjs && astro build",
+    "preview": "astro preview",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.118.0",
+    "astro": "^7.4.4"
+  }
+}

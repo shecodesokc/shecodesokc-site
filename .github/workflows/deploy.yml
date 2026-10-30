@@ -1,0 +1,49 @@
+# Builds on push, daily, and manually. Cloudflare preview deployment is opt-in.
+# This workflow does NOT configure forms, Supabase, a custom domain, or DNS.
+#
+# Repository secrets needed:
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+# Optional profile build secrets:
+#   PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY
+# After deployment is authorized and DEPLOY.md prerequisites are checked, set:
+#   Repository variable CLOUDFLARE_PREVIEW_DEPLOY_ENABLED = true
+name: Build and optional Cloudflare preview
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 11 * * *' # 11:17 UTC daily; 6:17 CDT / 5:17 CST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-preview
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
+          PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}
+          PUBLIC_FORMS_ENABLED: ${{ vars.PUBLIC_FORMS_ENABLED }}
+      - name: Deploy public Cloudflare preview
+        if: ${{ vars.CLOUDFLARE_PREVIEW_DEPLOY_ENABLED == 'true' }}
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config wrangler.jsonc

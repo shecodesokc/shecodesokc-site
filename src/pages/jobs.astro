@@ -1,0 +1,85 @@
+---
+import Base from '../layouts/Base.astro';
+import { formsEnabled } from '../config/forms';
+import { getCollection, render } from 'astro:content';
+
+const today = new Date();
+const jobs = (await getCollection('jobs'))
+  .filter((j) => !j.data.expires || j.data.expires >= today)
+  .sort((a, b) => b.data.posted.getTime() - a.data.posted.getTime());
+const rendered = await Promise.all(jobs.map(async (j) => ({ ...j, Content: (await render(j)).Content })));
+const when = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+---
+<Base title="Jobs" description="Open roles shared with the SheCodesOKC community, and how to post one.">
+  <section class="section" style="padding-bottom: 24px">
+    <div class="wrap">
+      <h1>Jobs</h1>
+      <p class="lede">Roles that companies have shared with us. Hiring? Post one below, it's free. Looking? Also see <a href="/work">members looking for work</a>.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 24px">
+    <div class="wrap">
+      {rendered.length ? (
+        <ul class="events">
+          {rendered.map((j) => (
+            <li class="event" style="grid-template-columns: 1fr">
+              <div>
+                <span class="group-tag">{j.data.company}{j.data.location ? `, ${j.data.location}` : ''}</span>
+                <h3><a href={j.data.url} target="_blank" rel="noopener">{j.data.title}</a></h3>
+                <div class="meta"><j.Content /></div>
+                <p class="meta" style="font-size:0.9rem; margin-top:8px">Posted {when(j.data.posted)}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="empty-note">No open roles right now. Companies can post one below.</p>
+      )}
+    </div>
+  </section>
+
+  <section class="section tint" id="post">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Post a job</h2>
+        <p>An organizer reviews each one before it goes up, usually within a few days.</p>
+      </div>
+      <form class="form" name="job" method="POST" action="/api/forms" aria-describedby="job-status">
+        <input type="hidden" name="form-name" value="job" />
+        <p class="hidden" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label></p>
+        <p id="job-status">{formsEnabled ? 'Submissions are saved for organizer review, not published automatically. Please do not include sensitive information.' : 'Online job submissions are not switched on yet. Please contact the organizers through Techlahoma Slack.'}</p>
+        <div class="row">
+          <div class="field">
+            <label for="company">Company</label>
+            <input id="company" name="company" required maxlength="120" />
+          </div>
+          <div class="field">
+            <label for="title">Job title</label>
+            <input id="title" name="title" required maxlength="120" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="location">Location and setup</label>
+            <input id="location" name="location" maxlength="160" placeholder="Oklahoma City, hybrid" />
+          </div>
+          <div class="field">
+            <label for="url">Link to apply</label>
+            <input id="url" name="url" type="url" required maxlength="1000" pattern="https://.*" placeholder="https://" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="description">Two or three sentences about the role</label>
+          <textarea id="description" name="description" required maxlength="600"></textarea>
+          <span class="hint">Please include a salary range if you can. Listings with one get far more clicks.</span>
+        </div>
+        <div class="field">
+          <label for="email">Your email (not shown)</label>
+          <input id="email" name="email" type="email" required maxlength="254" />
+        </div>
+        <div><button class="btn btn-pink" type="submit" disabled={!formsEnabled}>Submit job</button></div>
+      </form>
+    </div>
+  </section>
+</Base>

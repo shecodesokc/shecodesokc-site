@@ -1,0 +1,63 @@
+---
+import Base from '../layouts/Base.astro';
+import PersonCard from '../components/PersonCard.astro';
+import { site } from '../config/site';
+import { getCollection, render } from 'astro:content';
+
+const all = (await getCollection('members')).sort((a, b) => b.data.month.getTime() - a.data.month.getTime());
+const rendered = await Promise.all(all.map(async (m) => ({ ...m, Content: (await render(m)).Content })));
+const awards = rendered.filter((m) => m.data.type === 'award');
+const spotlights = rendered.filter((m) => m.data.type === 'spotlight');
+const when = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+<Base title="Members" description="SheCodesOKC members recognized as Techlahoma Member of the Month, plus member spotlights.">
+  <section class="section" style="padding-bottom: 24px">
+    <div class="wrap">
+      <h1>Our members</h1>
+      <p class="lede">Each month Techlahoma recognizes one person from across all its user groups. When that person is one of ours, they go here. Below that, members we just want you to meet.</p>
+      <p style="display:flex; flex-wrap:wrap; gap:10px">
+        <a class="btn btn-pink" href={site.nominate} target="_blank" rel="noopener">Nominate someone</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 24px">
+    <div class="wrap">
+      <div class="section-head"><h2>Members of the month</h2></div>
+      <div class="people">
+        {awards.map((m, i) => (
+          <PersonCard
+            name={m.data.name}
+            sub={`${m.data.role ?? 'Techlahoma Member of the Month'}, ${when(m.data.month)}`}
+            photo={m.data.photo}
+            links={m.data.links}
+            featured={i === 0}
+            badge={i === 0 ? 'Most recent' : undefined}
+          >
+            <m.Content />
+          </PersonCard>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section tint">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Member spotlights</h2>
+        <p>Know someone we should feature? <a href="/ask?topic=idea">Tell us</a>.</p>
+      </div>
+      {spotlights.length ? (
+        <div class="people">
+          {spotlights.map((m) => (
+            <PersonCard name={m.data.name} sub={m.data.role} photo={m.data.photo} links={m.data.links}>
+              <m.Content />
+            </PersonCard>
+          ))}
+        </div>
+      ) : (
+        <p class="empty-note">We'll share more member stories here soon.</p>
+      )}
+    </div>
+  </section>
+</Base>

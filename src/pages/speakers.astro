@@ -1,0 +1,96 @@
+---
+import Base from '../layouts/Base.astro';
+import PersonCard from '../components/PersonCard.astro';
+import { site } from '../config/site';
+import { getCollection, render } from 'astro:content';
+import { getYouTubeThumbnailUrl, isYouTubePlaylistUrl } from '../lib/youtube';
+import playlistRecordings from '../data/playlist-recordings.json';
+
+const talks = (await getCollection('speakers')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const rendered = await Promise.all(talks.map(async (t) => {
+  const thumbnailUrl = getYouTubeThumbnailUrl(t.data.video);
+  return {
+    ...t,
+    Content: (await render(t)).Content,
+    thumbnail: thumbnailUrl && t.data.video ? {
+      src: t.data.thumbnail ?? thumbnailUrl,
+      href: t.data.video,
+      alt: `Watch ${t.data.talk} by ${t.data.name} on YouTube`,
+    } : undefined,
+    videoLabel: isYouTubePlaylistUrl(t.data.video) ? 'Browse talk recordings' : 'Watch the talk',
+  };
+}));
+const when = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const recordings = [...playlistRecordings.videos].sort((a, b) => a.playlistPosition - b.playlistPosition);
+// Show the source's publish date, not an inferred meetup/event date.
+const published = (value: string) => new Date(`${value.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-US', {
+  month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+});
+---
+<Base title="Speakers" description="Talks given at SheCodesOKC meetups, with recordings and slides where available.">
+  <section class="section" style="padding-bottom: 24px">
+    <div class="wrap">
+      <h1>Past speakers</h1>
+      <p class="lede">Members teaching members. Most talks are recorded and land on <a href={site.youtube}>our YouTube playlist</a> a week or two later.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 24px" id="recordings" aria-labelledby="recordings-heading">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <h2 id="recordings-heading">Recent recordings</h2>
+          <p>From our YouTube playlist. Dates below are video publish dates, not event dates.</p>
+        </div>
+        <a href={playlistRecordings.playlistUrl}>See the full playlist</a>
+      </div>
+      <div class="people">
+        {recordings.map((recording) => (
+          <PersonCard
+            name={recording.title}
+            sub={`Published ${published(recording.publishedAt)} · ${recording.channel}`}
+            thumbnail={{
+              src: recording.thumbnail,
+              href: recording.video,
+              alt: `Watch ${recording.title} on YouTube`,
+            }}
+          >
+            <p style="margin:10px 0 0"><a href={recording.video}>Watch on YouTube</a></p>
+          </PersonCard>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 24px" aria-labelledby="more-talks-heading">
+    <div class="wrap">
+      <div class="section-head"><h2 id="more-talks-heading">More talks and resources</h2></div>
+      <div class="people">
+        {rendered.map((t) => (
+          <PersonCard name={t.data.name} sub={`${t.data.talk}, ${when(t.data.date)}`} photo={t.data.photo} links={t.data.links} thumbnail={t.thumbnail}>
+            <t.Content />
+            {(t.data.video || t.data.slides) && (
+              <p style="margin:10px 0 0; display:flex; gap:14px; flex-wrap:wrap">
+                {t.data.video && <a href={t.data.video}>{t.videoLabel}</a>}
+                {t.data.slides && <a href={t.data.slides}>Slides and resources</a>}
+              </p>
+            )}
+          </PersonCard>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section tint" id="speak">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Give a talk</h2>
+      </div>
+      <p>Twenty minutes on something you figured out at work counts. So does a ten-minute lightning talk. First-time speakers are the norm here, not the exception, and we'll help you get the slides ready. We prioritize women and non-binary speakers.</p>
+      <p style="display:flex; flex-wrap:wrap; gap:10px; margin-top:20px">
+        <a class="btn btn-pink" href="/ask?topic=speak">Pitch a talk</a>
+        <a class="btn btn-outline" href={site.speakerTips}>Read our speaker tips</a>
+      </p>
+    </div>
+  </section>
+</Base>

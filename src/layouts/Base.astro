@@ -1,0 +1,113 @@
+---
+import { formsEnabled } from '../config/forms';
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import { site } from '../config/site';
+
+interface Props { title?: string; description?: string }
+const { title, description = site.description } = Astro.props;
+const fullTitle = title ? `${title} · ${site.name}` : `${site.name}: ${site.tagline}`;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const nav = [
+  ['/events', 'Events'],
+  ['/speakers', 'Speakers'],
+  ['/members', 'Members'],
+  ['/jobs', 'Jobs'],
+  ['/ask', 'Ask us'],
+];
+const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWith(href) || (href === '/jobs' && path.startsWith('/work')));
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/chakra-petch-600.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/" aria-label="SheCodesOKC home"><Logo /></a>
+        <button class="nav-toggle" aria-expanded="false" aria-controls="nav">Menu</button>
+        <nav class="nav" id="nav" aria-label="Main">
+          {nav.map(([href, label]) => (
+            <a href={href} aria-current={isCurrent(href) ? 'page' : undefined}>{label}</a>
+          ))}
+          <a class="btn btn-pink btn-small" href={site.meetup} target="_blank" rel="noopener">Join on Meetup</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="cols">
+          <div>
+            <a class="brand" href="/" aria-label="SheCodesOKC home"><Logo /></a>
+            <p style="margin-top:16px; color: rgba(255,255,255,0.8)">{site.description}</p>
+            <p style="margin:0; color: rgba(255,255,255,0.8)">A <a href={site.techlahoma}>Techlahoma</a> user group. Everyone at our events follows the <a href={site.codeOfConduct}>code of conduct</a>.</p>
+          </div>
+          <div>
+            <h3>Find us</h3>
+            <ul>
+              <li><a href={site.meetup}>Meetup</a></li>
+              <li><a href={site.slack}>Slack ({site.slackChannel})</a></li>
+              <li><a href={site.youtube}>Talk recordings on YouTube</a></li>
+              <li><a href={site.github}>GitHub</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Get involved</h3>
+            <ul>
+              <li><a href="/work">Members looking for work</a></li>
+              <li><a href="/jobs#post">Post a job</a></li>
+              <li><a href="/speakers#speak">Give a talk</a></li>
+              <li><a href="/volunteer">Volunteer</a></li>
+              <li><a href="/sponsor">Sponsor a meetup</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <form class="newsletter" name="newsletter" method="POST" action="/api/forms" aria-describedby="newsletter-status">
+          <input type="hidden" name="form-name" value="newsletter" />
+          <p class="hidden" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label></p>
+          <label for="nl-email"><strong>Once a month in your inbox:</strong> the next meetup, the last recording, and who's hiring.</label>
+          <div class="newsletter-row">
+            <input id="nl-email" name="email" type="email" required maxlength="254" placeholder="you@example.com" autocomplete="email" />
+            <button class="btn btn-pink" type="submit" disabled={!formsEnabled}>Request updates</button>
+          </div>
+          <label><input type="checkbox" name="consent" value="yes" required /> I want SheCodesOKC newsletter updates.</label>
+          <p class="small" id="newsletter-status">{formsEnabled ? 'Your request is saved for organizer review. Mailing-list enrollment is confirmed separately.' : 'Online newsletter requests are not switched on yet. Follow our Meetup group for updates.'}</p>
+        </form>
+
+        <p class="small" style="margin-top:28px">Thanks to {site.sponsors.map((s, i) => <><a href={s.url}>{s.name}</a>{i < site.sponsors.length - 1 ? ', ' : ''}</>)} for keeping the lights on.</p>
+        <p class="small">© {new Date().getFullYear()} SheCodesOKC. Built by members, for members.</p>
+      </div>
+    </footer>
+
+    <script>
+      const toggle = document.querySelector('.nav-toggle');
+      const nav = document.getElementById('nav');
+      if (toggle && nav) {
+        toggle.addEventListener('click', () => {
+          const open = nav.classList.toggle('open');
+          toggle.setAttribute('aria-expanded', String(open));
+        });
+        // Hide the mobile links only after their menu control is ready.
+        document.documentElement.classList.add('js');
+      }
+    </script>
+  </body>
+</html>
