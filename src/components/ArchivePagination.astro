@@ -1,0 +1,35 @@
+---
+import { recordingPageUrl } from '../lib/recordings';
+interface Props { page: number; totalPages: number; position: 'top' | 'bottom' }
+const { page, totalPages, position } = Astro.props;
+---
+{totalPages > 1 && (
+  <nav class="archive-pagination" aria-label={`Recording pages (${position})`}>
+    {page > 1 && <a href={`${recordingPageUrl(page - 1)}#recordings`} rel="prev">Previous</a>}
+    {Array.from({ length: totalPages }, (_, index) => index + 1).map((number) => (
+      <a
+        href={`${recordingPageUrl(number)}#recordings`}
+        aria-label={`Page ${number}`}
+        aria-current={number === page ? 'page' : undefined}
+      >{number}</a>
+    ))}
+    {page < totalPages && <a href={`${recordingPageUrl(page + 1)}#recordings`} rel="next">Next</a>}
+  </nav>
+)}
+<style>
+  .archive-pagination { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 24px; }
+  .archive-pagination a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--lilac-line);
+    border-radius: var(--radius);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .archive-pagination a[aria-current='page'] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .archive-pagination a:hover { border-color: var(--pink-deep); }
+</style>

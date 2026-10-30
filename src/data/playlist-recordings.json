@@ -1,7 +1,9 @@
 {
   "playlistUrl": "https://www.youtube.com/playlist?list=PLdW0ayjzW_LCTxJGdEZ63341aTLDGJAbb",
   "verifiedAt": "2026-10-30",
-  "selection": "First 10 videos in the playlist’s displayed order, with individual YouTube watch-page metadata verified.",
+  "selection": "All public video entries in the supplied playlist, each verified against its individual YouTube watch page.",
+  "playlistEntryCount": 83,
+  "unavailableEntries": [],
   "videos": [
     {
       "id": "oZV74ghAohY",
@@ -102,6 +104,736 @@
       "playlistPosition": 10,
       "thumbnail": "/images/talks/OlZbcQqlKtM.jpg",
       "thumbnailSource": "https://img.youtube.com/vi/OlZbcQqlKtM/hqdefault.jpg"
+    },
+    {
+      "id": "sW-GwnQIEoQ",
+      "title": "Nailing your Next Interview w/ Elizabeth Hamlin - SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=sW-GwnQIEoQ",
+      "publishedAt": "2024-07-13T13:21:38-07:00",
+      "playlistPosition": 11,
+      "thumbnail": "/images/talks/sW-GwnQIEoQ.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/sW-GwnQIEoQ/hqdefault.jpg"
+    },
+    {
+      "id": "sGxTIfFdV7Q",
+      "title": "Crystal Schmidt - Tips to Navigate the Current Tech Job Market",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=sGxTIfFdV7Q",
+      "publishedAt": "2024-05-18T12:35:32-07:00",
+      "playlistPosition": 12,
+      "thumbnail": "/images/talks/sGxTIfFdV7Q.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/sGxTIfFdV7Q/hqdefault.jpg"
+    },
+    {
+      "id": "tIbWaX7zzig",
+      "title": "Building Scalable Web Applications with Serverless Architecture w/ Michelle Tabor - SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=tIbWaX7zzig",
+      "publishedAt": "2024-03-23T12:58:43-07:00",
+      "playlistPosition": 13,
+      "thumbnail": "/images/talks/tIbWaX7zzig.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/tIbWaX7zzig/hqdefault.jpg"
+    },
+    {
+      "id": "U2ErdSir0Mk",
+      "title": "National Diversity in STEM Conference w/ Patricia Salas - SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=U2ErdSir0Mk",
+      "publishedAt": "2024-03-13T20:41:45-07:00",
+      "playlistPosition": 14,
+      "thumbnail": "/images/talks/U2ErdSir0Mk.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/U2ErdSir0Mk/hqdefault.jpg"
+    },
+    {
+      "id": "H7iKGajR9Js",
+      "title": "Stored Procedures in SQL Server w/ Kimberly Collins - SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=H7iKGajR9Js",
+      "publishedAt": "2024-03-13T20:41:14-07:00",
+      "playlistPosition": 15,
+      "thumbnail": "/images/talks/H7iKGajR9Js.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/H7iKGajR9Js/hqdefault.jpg"
+    },
+    {
+      "id": "nNmGBC2S0oY",
+      "title": "Corazón Sazón & No/Low Code Apps w/ Bianca Flores - SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=nNmGBC2S0oY",
+      "publishedAt": "2024-03-13T20:41:04-07:00",
+      "playlistPosition": 16,
+      "thumbnail": "/images/talks/nNmGBC2S0oY.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/nNmGBC2S0oY/hqdefault.jpg"
+    },
+    {
+      "id": "H0PP_rhHIsM",
+      "title": "Regular Expressions & RegExr w/ Karina Burns - SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=H0PP_rhHIsM",
+      "publishedAt": "2024-03-13T20:41:00-07:00",
+      "playlistPosition": 17,
+      "thumbnail": "/images/talks/H0PP_rhHIsM.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/H0PP_rhHIsM/hqdefault.jpg"
+    },
+    {
+      "id": "X152vdEEEXc",
+      "title": "What to Expect When You're Expecting your First Tech Interview w/ Elizabeth Mchughes - SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=X152vdEEEXc",
+      "publishedAt": "2023-10-15T12:17:51-07:00",
+      "playlistPosition": 18,
+      "thumbnail": "/images/talks/X152vdEEEXc.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/X152vdEEEXc/hqdefault.jpg"
+    },
+    {
+      "id": "Ek0Hy7Xvovo",
+      "title": "The Carpentries w/ Amanda Kis - SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=Ek0Hy7Xvovo",
+      "publishedAt": "2023-10-15T12:17:46-07:00",
+      "playlistPosition": 19,
+      "thumbnail": "/images/talks/Ek0Hy7Xvovo.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/Ek0Hy7Xvovo/hqdefault.jpg"
+    },
+    {
+      "id": "W_XyiDKmdgg",
+      "title": "It's Never Too Late to Find your Passion in Tech w/ Chelsea Haldane - SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=W_XyiDKmdgg",
+      "publishedAt": "2023-10-15T12:17:33-07:00",
+      "playlistPosition": 20,
+      "thumbnail": "/images/talks/W_XyiDKmdgg.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/W_XyiDKmdgg/hqdefault.jpg"
+    },
+    {
+      "id": "MsRZ5TkMW4Q",
+      "title": "Code Poetry in Motion with Valerie Blackburn - SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=MsRZ5TkMW4Q",
+      "publishedAt": "2023-05-04T19:38:07-07:00",
+      "playlistPosition": 21,
+      "thumbnail": "/images/talks/MsRZ5TkMW4Q.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/MsRZ5TkMW4Q/hqdefault.jpg"
+    },
+    {
+      "id": "0lZMswGgDyE",
+      "title": "An Overview of Data Engineering with Snigdha Alathur - SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=0lZMswGgDyE",
+      "publishedAt": "2023-05-04T19:35:14-07:00",
+      "playlistPosition": 22,
+      "thumbnail": "/images/talks/0lZMswGgDyE.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/0lZMswGgDyE/hqdefault.jpg"
+    },
+    {
+      "id": "I7p6YcYOALI",
+      "title": "Your First Developer Interviews with Tabby Douglass - SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=I7p6YcYOALI",
+      "publishedAt": "2023-05-04T19:31:22-07:00",
+      "playlistPosition": 23,
+      "thumbnail": "/images/talks/I7p6YcYOALI.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/I7p6YcYOALI/hqdefault.jpg"
+    },
+    {
+      "id": "bYl479wljqQ",
+      "title": "More Than REST with Michelle Tabor - SheCodesOKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=bYl479wljqQ",
+      "publishedAt": "2023-05-04T19:26:16-07:00",
+      "playlistPosition": 24,
+      "thumbnail": "/images/talks/bYl479wljqQ.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/bYl479wljqQ/hqdefault.jpg"
+    },
+    {
+      "id": "syEy-wnAUUU",
+      "title": "Start Again - April Cook: freeCodeCamp Oklahoma",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=syEy-wnAUUU",
+      "publishedAt": "2021-07-20T16:58:51-07:00",
+      "playlistPosition": 25,
+      "thumbnail": "/images/talks/syEy-wnAUUU.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/syEy-wnAUUU/hqdefault.jpg"
+    },
+    {
+      "id": "RLmjk2v9O5I",
+      "title": "Creating a Game using CSS Flexbox, Grid, and JavaScript - Megan Mackey: freeCodeCamp Oklahoma",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=RLmjk2v9O5I",
+      "publishedAt": "2021-04-25T13:15:16-07:00",
+      "playlistPosition": 26,
+      "thumbnail": "/images/talks/RLmjk2v9O5I.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/RLmjk2v9O5I/hqdefault.jpg"
+    },
+    {
+      "id": "NpvpSmYtQg4",
+      "title": "Data Jobs in Tech Companies - Berenice Dethier: freeCodeCamp Oklahoma Lightning Talks 3/28/21",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=NpvpSmYtQg4",
+      "publishedAt": "2021-03-31T21:48:32-07:00",
+      "playlistPosition": 27,
+      "thumbnail": "/images/talks/NpvpSmYtQg4.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/NpvpSmYtQg4/hqdefault.jpg"
+    },
+    {
+      "id": "5w07ja9qzRs",
+      "title": "Talking About Your Code: It's Easy as Pie! - Kelsie Merchant: freeCodeCamp Oklahoma",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=5w07ja9qzRs",
+      "publishedAt": "2021-03-15T11:11:24-07:00",
+      "playlistPosition": 28,
+      "thumbnail": "/images/talks/5w07ja9qzRs.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/5w07ja9qzRs/hqdefault.jpg"
+    },
+    {
+      "id": "NfTwihZblGs",
+      "title": "PyPy Pi - Julia Layne: freeCodeCamp Oklahoma",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=NfTwihZblGs",
+      "publishedAt": "2021-03-15T11:10:04-07:00",
+      "playlistPosition": 29,
+      "thumbnail": "/images/talks/NfTwihZblGs.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/NfTwihZblGs/hqdefault.jpg"
+    },
+    {
+      "id": "Rz7IapCQSts",
+      "title": "Skills Needed for a Successful Programming Project - Lauren Smith: freeCodeCamp Oklahoma",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=Rz7IapCQSts",
+      "publishedAt": "2021-02-08T10:44:08-08:00",
+      "playlistPosition": 30,
+      "thumbnail": "/images/talks/Rz7IapCQSts.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/Rz7IapCQSts/hqdefault.jpg"
+    },
+    {
+      "id": "isTLgrBEj4k",
+      "title": "Lauren Smith - Moore Norman NASA App Development Challenge: OKC# Lightning Talks",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=isTLgrBEj4k",
+      "publishedAt": "2021-02-01T18:23:40-08:00",
+      "playlistPosition": 31,
+      "thumbnail": "/images/talks/isTLgrBEj4k.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/isTLgrBEj4k/hqdefault.jpg"
+    },
+    {
+      "id": "AaPGwbekRF8",
+      "title": "How to Find a Mentor - Rebecca Hartwig: OKC#",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=AaPGwbekRF8",
+      "publishedAt": "2021-01-18T17:21:09-08:00",
+      "playlistPosition": 32,
+      "thumbnail": "/images/talks/AaPGwbekRF8.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/AaPGwbekRF8/hqdefault.jpg"
+    },
+    {
+      "id": "hRxtZgTGBOA",
+      "title": "Git and GitHub: Cassie Koelsch - DjangoFest 2020",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=hRxtZgTGBOA",
+      "publishedAt": "2021-01-10T14:48:10-08:00",
+      "playlistPosition": 33,
+      "thumbnail": "/images/talks/hRxtZgTGBOA.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/hRxtZgTGBOA/hqdefault.jpg"
+    },
+    {
+      "id": "fMc2sXcyXc0",
+      "title": "How to Find the Right Recruiter for You - Sarah Espinosa | ThunderPlains 2020",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=fMc2sXcyXc0",
+      "publishedAt": "2020-12-09T12:00:21-08:00",
+      "playlistPosition": 34,
+      "thumbnail": "/images/talks/fMc2sXcyXc0.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/fMc2sXcyXc0/hqdefault.jpg"
+    },
+    {
+      "id": "zLC84iiMGRs",
+      "title": "Automation Testing with Mocha - Hong Langford: freeCodeCamp Oklahoma",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=zLC84iiMGRs",
+      "publishedAt": "2020-11-16T05:37:32-08:00",
+      "playlistPosition": 35,
+      "thumbnail": "/images/talks/zLC84iiMGRs.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/zLC84iiMGRs/hqdefault.jpg"
+    },
+    {
+      "id": "8sF0pwiS6bM",
+      "title": "Joining the Dark-Side: Developer Turned Recruiter - Rebekah Law: freeCodeCamp OKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=8sF0pwiS6bM",
+      "publishedAt": "2020-09-17T07:00:02-07:00",
+      "playlistPosition": 36,
+      "thumbnail": "/images/talks/8sF0pwiS6bM.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/8sF0pwiS6bM/hqdefault.jpg"
+    },
+    {
+      "id": "FwK2W5hwnpQ",
+      "title": "Promoting Yourself in STEM: the Good, the Bad, the Ugly - Ashley Coffey: freeCodeCamp OKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=FwK2W5hwnpQ",
+      "publishedAt": "2020-07-12T21:55:40-07:00",
+      "playlistPosition": 37,
+      "thumbnail": "/images/talks/FwK2W5hwnpQ.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/FwK2W5hwnpQ/hqdefault.jpg"
+    },
+    {
+      "id": "D9iW3e-neO4",
+      "title": "Intro to React - Cassie Koelsch: freeCodeCamp OKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=D9iW3e-neO4",
+      "publishedAt": "2020-07-12T11:17:58-07:00",
+      "playlistPosition": 38,
+      "thumbnail": "/images/talks/D9iW3e-neO4.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/D9iW3e-neO4/hqdefault.jpg"
+    },
+    {
+      "id": "xwW3z3UIxao",
+      "title": "How to Break Into Tech Webinar - Kristin Garcia, Diana Varnes: Techlahoma",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=xwW3z3UIxao",
+      "publishedAt": "2020-04-17T20:14:00-07:00",
+      "playlistPosition": 39,
+      "thumbnail": "/images/talks/xwW3z3UIxao.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/xwW3z3UIxao/hqdefault.jpg"
+    },
+    {
+      "id": "thfXVHywdvU",
+      "title": "Galadriel Thompson: Use What You've Got - FreeCodeCamp OKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=thfXVHywdvU",
+      "publishedAt": "2020-02-12T09:27:05-08:00",
+      "playlistPosition": 40,
+      "thumbnail": "/images/talks/thfXVHywdvU.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/thfXVHywdvU/hqdefault.jpg"
+    },
+    {
+      "id": "gDxa4DRW2-I",
+      "title": "Why You Should Give a Lightning Talk - Carmen Bourlon: ThunderPlains 2019",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=gDxa4DRW2-I",
+      "publishedAt": "2019-11-29T07:00:07-08:00",
+      "playlistPosition": 41,
+      "thumbnail": "/images/talks/gDxa4DRW2-I.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/gDxa4DRW2-I/hqdefault.jpg"
+    },
+    {
+      "id": "sVOEbZv4lNg",
+      "title": "Getting Traction in your Job Search - Danielle Chitty: ThunderPlains 2019",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=sVOEbZv4lNg",
+      "publishedAt": "2019-11-23T15:00:07-08:00",
+      "playlistPosition": 42,
+      "thumbnail": "/images/talks/sVOEbZv4lNg.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/sVOEbZv4lNg/hqdefault.jpg"
+    },
+    {
+      "id": "-jbuN3bUanQ",
+      "title": "Changing Careers at (Insert Your Age Here) - Mandi Howell: OKC#",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=-jbuN3bUanQ",
+      "publishedAt": "2019-11-07T21:34:24-08:00",
+      "playlistPosition": 43,
+      "thumbnail": "/images/talks/-jbuN3bUanQ.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/-jbuN3bUanQ/hqdefault.jpg"
+    },
+    {
+      "id": "QrRCQONOWHs",
+      "title": "Starting a Project - Amy Egan: freeCodeCamp Oklahoma",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=QrRCQONOWHs",
+      "publishedAt": "2019-09-17T14:21:07-07:00",
+      "playlistPosition": 44,
+      "thumbnail": "/images/talks/QrRCQONOWHs.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/QrRCQONOWHs/hqdefault.jpg"
+    },
+    {
+      "id": "Vl-0IOeLRvg",
+      "title": "Interview Tips - Mary Licanin: Free Code Camp OKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=Vl-0IOeLRvg",
+      "publishedAt": "2019-07-22T21:41:14-07:00",
+      "playlistPosition": 45,
+      "thumbnail": "/images/talks/Vl-0IOeLRvg.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/Vl-0IOeLRvg/hqdefault.jpg"
+    },
+    {
+      "id": "kGMLSpLR-fk",
+      "title": "Intro to SQL and Relational Databases - Kimberly Collins: OKC Analytics",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=kGMLSpLR-fk",
+      "publishedAt": "2019-06-21T17:11:57-07:00",
+      "playlistPosition": 46,
+      "thumbnail": "/images/talks/kGMLSpLR-fk.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/kGMLSpLR-fk/hqdefault.jpg"
+    },
+    {
+      "id": "ec9afR6jvzA",
+      "title": "How to get involved with Techlahoma and upcoming meetups June 15, 2019 - June 26, 2019",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=ec9afR6jvzA",
+      "publishedAt": "2019-06-19T01:07:16-07:00",
+      "playlistPosition": 47,
+      "thumbnail": "/images/talks/ec9afR6jvzA.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/ec9afR6jvzA/hqdefault.jpg"
+    },
+    {
+      "id": "nuKv705cnFE",
+      "title": "Growing Your Career Panel Discussion: OKC Ruby",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=nuKv705cnFE",
+      "publishedAt": "2019-05-10T14:02:39-07:00",
+      "playlistPosition": 48,
+      "thumbnail": "/images/talks/nuKv705cnFE.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/nuKv705cnFE/hqdefault.jpg"
+    },
+    {
+      "id": "H0KYNDo7N_c",
+      "title": "Intro to Angular - Amy Egan: She Codes OKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=H0KYNDo7N_c",
+      "publishedAt": "2019-05-02T22:16:05-07:00",
+      "playlistPosition": 49,
+      "thumbnail": "/images/talks/H0KYNDo7N_c.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/H0KYNDo7N_c/hqdefault.jpg"
+    },
+    {
+      "id": "9xYkPPKDfow",
+      "title": "Intro to Angular - Amy Egan: She Codes OKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=9xYkPPKDfow",
+      "publishedAt": "2019-04-30T18:13:27-07:00",
+      "playlistPosition": 50,
+      "thumbnail": "/images/talks/9xYkPPKDfow.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/9xYkPPKDfow/hqdefault.jpg"
+    },
+    {
+      "id": "2GFHzY8VVVU",
+      "title": "webpack - Carmen Bourlon: She Codes OKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=2GFHzY8VVVU",
+      "publishedAt": "2019-03-25T17:09:40-07:00",
+      "playlistPosition": 51,
+      "thumbnail": "/images/talks/2GFHzY8VVVU.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/2GFHzY8VVVU/hqdefault.jpg"
+    },
+    {
+      "id": "eJTnT93djzY",
+      "title": "LINQ and LINQPad - Kimberly Collins: She Codes OKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=eJTnT93djzY",
+      "publishedAt": "2019-03-25T16:24:52-07:00",
+      "playlistPosition": 52,
+      "thumbnail": "/images/talks/eJTnT93djzY.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/eJTnT93djzY/hqdefault.jpg"
+    },
+    {
+      "id": "yAhNojdlCQU",
+      "title": "Becoming a Developer: Getting in the Door and Keeping Up - Melissa Timmons: Free Code Camp OKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=yAhNojdlCQU",
+      "publishedAt": "2019-03-14T21:51:10-07:00",
+      "playlistPosition": 53,
+      "thumbnail": "/images/talks/yAhNojdlCQU.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/yAhNojdlCQU/hqdefault.jpg"
+    },
+    {
+      "id": "Zmg1BwMPzNo",
+      "title": "Hangman Tutorial - Erin Yener: OKC Python",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=Zmg1BwMPzNo",
+      "publishedAt": "2019-02-20T11:59:19-08:00",
+      "playlistPosition": 54,
+      "thumbnail": "/images/talks/Zmg1BwMPzNo.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/Zmg1BwMPzNo/hqdefault.jpg"
+    },
+    {
+      "id": "J1NnnEO3Ldc",
+      "title": "Lightning Talks: Caitlin Stewart - SheCodesOKC - ThunderPlains 2018",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=J1NnnEO3Ldc",
+      "publishedAt": "2019-02-18T17:10:31-08:00",
+      "playlistPosition": 55,
+      "thumbnail": "/images/talks/J1NnnEO3Ldc.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/J1NnnEO3Ldc/hqdefault.jpg"
+    },
+    {
+      "id": "58k4aBJqtOc",
+      "title": "Carmen Bourlon - At Your Service with Service Workers - ThunderPlains 2018",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=58k4aBJqtOc",
+      "publishedAt": "2019-02-18T13:53:31-08:00",
+      "playlistPosition": 56,
+      "thumbnail": "/images/talks/58k4aBJqtOc.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/58k4aBJqtOc/hqdefault.jpg"
+    },
+    {
+      "id": "rvk_p9bPBSQ",
+      "title": "Using Turf.js to Map the Internet - Carmen Bourlon: OKC.js",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=rvk_p9bPBSQ",
+      "publishedAt": "2019-01-23T15:17:29-08:00",
+      "playlistPosition": 57,
+      "thumbnail": "/images/talks/rvk_p9bPBSQ.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/rvk_p9bPBSQ/hqdefault.jpg"
+    },
+    {
+      "id": "WzQdXAagcr0",
+      "title": "Intro to Front-End Development - Melissa Timmons: Free Code Camp OKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=WzQdXAagcr0",
+      "publishedAt": "2019-01-19T13:09:22-08:00",
+      "playlistPosition": 58,
+      "thumbnail": "/images/talks/WzQdXAagcr0.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/WzQdXAagcr0/hqdefault.jpg"
+    },
+    {
+      "id": "_9Qapgcdbyg",
+      "title": "Angular .NET Apps - Amy Egan: OKC#",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=_9Qapgcdbyg",
+      "publishedAt": "2019-01-16T07:43:20-08:00",
+      "playlistPosition": 59,
+      "thumbnail": "/images/talks/_9Qapgcdbyg.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/_9Qapgcdbyg/hqdefault.jpg"
+    },
+    {
+      "id": "OQZNgwjVhC0",
+      "title": "Introduction to Databases - Kimberly Collins: OKC Ruby",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=OQZNgwjVhC0",
+      "publishedAt": "2018-12-24T09:23:11-08:00",
+      "playlistPosition": 60,
+      "thumbnail": "/images/talks/OQZNgwjVhC0.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/OQZNgwjVhC0/hqdefault.jpg"
+    },
+    {
+      "id": "H2CBOJUWIrg",
+      "title": "Web Scraping with Node and Puppeteer - Carmen Bourlon: OKC.js",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=H2CBOJUWIrg",
+      "publishedAt": "2018-10-20T09:52:33-07:00",
+      "playlistPosition": 61,
+      "thumbnail": "/images/talks/H2CBOJUWIrg.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/H2CBOJUWIrg/hqdefault.jpg"
+    },
+    {
+      "id": "_2RmjYX3gsE",
+      "title": "Getting Your First Developer Job - Christine Phung: Free Code Camp OKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=_2RmjYX3gsE",
+      "publishedAt": "2018-10-08T06:09:23-07:00",
+      "playlistPosition": 62,
+      "thumbnail": "/images/talks/_2RmjYX3gsE.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/_2RmjYX3gsE/hqdefault.jpg"
+    },
+    {
+      "id": "PZj53WT4wcg",
+      "title": "Maegan's Journey with Techlahoma",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=PZj53WT4wcg",
+      "publishedAt": "2018-09-28T08:11:37-07:00",
+      "playlistPosition": 63,
+      "thumbnail": "/images/talks/PZj53WT4wcg.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/PZj53WT4wcg/hqdefault.jpg"
+    },
+    {
+      "id": "7kUe46mBD18",
+      "title": "Learning Pull Requests in GitHub - Cassie Koelsch: She Codes OKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=7kUe46mBD18",
+      "publishedAt": "2018-09-24T08:34:38-07:00",
+      "playlistPosition": 64,
+      "thumbnail": "/images/talks/7kUe46mBD18.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/7kUe46mBD18/hqdefault.jpg"
+    },
+    {
+      "id": "hU7CWQhD4Ek",
+      "title": "Python for Absolute Beginners - Hannah May Nicholas: She Codes OKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=hU7CWQhD4Ek",
+      "publishedAt": "2018-09-24T08:25:30-07:00",
+      "playlistPosition": 65,
+      "thumbnail": "/images/talks/hU7CWQhD4Ek.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/hU7CWQhD4Ek/hqdefault.jpg"
+    },
+    {
+      "id": "2IGQFucnGR4",
+      "title": "Intro to SQL Joins - Kimberly Collins: She Codes OKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=2IGQFucnGR4",
+      "publishedAt": "2018-09-24T08:18:49-07:00",
+      "playlistPosition": 66,
+      "thumbnail": "/images/talks/2IGQFucnGR4.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/2IGQFucnGR4/hqdefault.jpg"
+    },
+    {
+      "id": "T0o_eZHwLeg",
+      "title": "What is RailsBridge? - Kimberly Collins: OKC Ruby",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=T0o_eZHwLeg",
+      "publishedAt": "2018-09-21T15:39:58-07:00",
+      "playlistPosition": 67,
+      "thumbnail": "/images/talks/T0o_eZHwLeg.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/T0o_eZHwLeg/hqdefault.jpg"
+    },
+    {
+      "id": "k1sGGaDm4KI",
+      "title": "A Window Into Windowing Functions - Caitlin Stewart: OKC SQL",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=k1sGGaDm4KI",
+      "publishedAt": "2018-06-30T08:59:28-07:00",
+      "playlistPosition": 68,
+      "thumbnail": "/images/talks/k1sGGaDm4KI.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/k1sGGaDm4KI/hqdefault.jpg"
+    },
+    {
+      "id": "0g6bxLFAx00",
+      "title": "Tableau Introduction & Fundamentals - Amber Smart: She Codes OKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=0g6bxLFAx00",
+      "publishedAt": "2018-06-28T09:37:58-07:00",
+      "playlistPosition": 69,
+      "thumbnail": "/images/talks/0g6bxLFAx00.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/0g6bxLFAx00/hqdefault.jpg"
+    },
+    {
+      "id": "UY7PKt-p6Uk",
+      "title": "Object-Relational Mapping - Kimberly Collins: She Codes OKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=UY7PKt-p6Uk",
+      "publishedAt": "2018-06-16T08:22:05-07:00",
+      "playlistPosition": 70,
+      "thumbnail": "/images/talks/UY7PKt-p6Uk.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/UY7PKt-p6Uk/hqdefault.jpg"
+    },
+    {
+      "id": "guM2h8t41wg",
+      "title": "Change the Game with IndexedDB - Carmen Bourlon: OKC.js",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=guM2h8t41wg",
+      "publishedAt": "2018-06-15T14:55:17-07:00",
+      "playlistPosition": 71,
+      "thumbnail": "/images/talks/guM2h8t41wg.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/guM2h8t41wg/hqdefault.jpg"
+    },
+    {
+      "id": "GsinMRxCUJk",
+      "title": "SSMS Magic - Caitlin Stewart: OKC SQL",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=GsinMRxCUJk",
+      "publishedAt": "2018-05-15T06:18:23-07:00",
+      "playlistPosition": 72,
+      "thumbnail": "/images/talks/GsinMRxCUJk.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/GsinMRxCUJk/hqdefault.jpg"
+    },
+    {
+      "id": "cbI1rtwS9HE",
+      "title": "SheCodesOKC: Erin Yener - Textual Data and Document Data Storage through MongoDB",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=cbI1rtwS9HE",
+      "publishedAt": "2018-03-14T17:51:31-07:00",
+      "playlistPosition": 73,
+      "thumbnail": "/images/talks/cbI1rtwS9HE.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/cbI1rtwS9HE/hqdefault.jpg"
+    },
+    {
+      "id": "-QBXxq70aNQ",
+      "title": "Physical Computing with Scratch - Kimberly Collins: OKC Open Source Hardware",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=-QBXxq70aNQ",
+      "publishedAt": "2018-03-10T07:39:02-08:00",
+      "playlistPosition": 74,
+      "thumbnail": "/images/talks/-QBXxq70aNQ.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/-QBXxq70aNQ/hqdefault.jpg"
+    },
+    {
+      "id": "SgNj6ENk8FA",
+      "title": "Free Code Camp OKC: Maegan Womble - Intro to Angular [2018]",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=SgNj6ENk8FA",
+      "publishedAt": "2018-03-09T06:28:47-08:00",
+      "playlistPosition": 75,
+      "thumbnail": "/images/talks/SgNj6ENk8FA.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/SgNj6ENk8FA/hqdefault.jpg"
+    },
+    {
+      "id": "JTsVz_QN2rs",
+      "title": "SheCodesOKC: Carmen Bourlon - Intro to Service Workers",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=JTsVz_QN2rs",
+      "publishedAt": "2018-03-06T05:41:28-08:00",
+      "playlistPosition": 76,
+      "thumbnail": "/images/talks/JTsVz_QN2rs.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/JTsVz_QN2rs/hqdefault.jpg"
+    },
+    {
+      "id": "RGckA0kc4fU",
+      "title": "SheCodesOKC: Caitlin Stewart - All Your User Base Are Belong to Us",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=RGckA0kc4fU",
+      "publishedAt": "2018-03-05T16:03:34-08:00",
+      "playlistPosition": 77,
+      "thumbnail": "/images/talks/RGckA0kc4fU.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/RGckA0kc4fU/hqdefault.jpg"
+    },
+    {
+      "id": "fsC9nFft6Aw",
+      "title": "She Codes OKC: Autumn Harting - Time and Website Design",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=fsC9nFft6Aw",
+      "publishedAt": "2018-02-24T14:54:50-08:00",
+      "playlistPosition": 78,
+      "thumbnail": "/images/talks/fsC9nFft6Aw.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/fsC9nFft6Aw/hqdefault.jpg"
+    },
+    {
+      "id": "nzK5Jct7mY8",
+      "title": "SheCodesOKC: Lightning Talks",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=nzK5Jct7mY8",
+      "publishedAt": "2018-02-24T14:53:06-08:00",
+      "playlistPosition": 79,
+      "thumbnail": "/images/talks/nzK5Jct7mY8.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/nzK5Jct7mY8/hqdefault.jpg"
+    },
+    {
+      "id": "it70brF6POw",
+      "title": "SheCodesOKC: Maegan Womble - How to Create your React Setup",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=it70brF6POw",
+      "publishedAt": "2018-02-24T14:44:53-08:00",
+      "playlistPosition": 80,
+      "thumbnail": "/images/talks/it70brF6POw.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/it70brF6POw/hqdefault.jpg"
+    },
+    {
+      "id": "iL4yQVJG2as",
+      "title": "She Codes OKC: Kate Allen - The Gamified Web",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=iL4yQVJG2as",
+      "publishedAt": "2018-02-24T14:41:58-08:00",
+      "playlistPosition": 81,
+      "thumbnail": "/images/talks/iL4yQVJG2as.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/iL4yQVJG2as/hqdefault.jpg"
+    },
+    {
+      "id": "LDglO8pYUgE",
+      "title": "SheCodesOKC: Erin Yener - Hypothesis Testing",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=LDglO8pYUgE",
+      "publishedAt": "2018-02-24T14:41:18-08:00",
+      "playlistPosition": 82,
+      "thumbnail": "/images/talks/LDglO8pYUgE.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/LDglO8pYUgE/hqdefault.jpg"
+    },
+    {
+      "id": "FeyMJwrbPi4",
+      "title": "Find a Job - Caitlin Stewart: She Codes OKC",
+      "channel": "Techlahoma",
+      "video": "https://www.youtube.com/watch?v=FeyMJwrbPi4",
+      "publishedAt": "2018-02-24T14:40:02-08:00",
+      "playlistPosition": 83,
+      "thumbnail": "/images/talks/FeyMJwrbPi4.jpg",
+      "thumbnailSource": "https://img.youtube.com/vi/FeyMJwrbPi4/hqdefault.jpg"
     }
   ]
 }

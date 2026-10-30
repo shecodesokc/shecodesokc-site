@@ -8,8 +8,11 @@ import { nextEvent, othersUpcoming, day, month, weekday, time, venueName } from 
 import { getCollection, render } from 'astro:content';
 
 const members = (await getCollection('members')).filter((m) => m.data.type === 'award').sort((a, b) => b.data.month.getTime() - a.data.month.getTime());
-const latestMember = members[0];
-const MemberBody = latestMember ? (await render(latestMember)).Content : null;
+const featuredMembers = await Promise.all(members.slice(0, 3).map(async (member) => ({
+  ...member,
+  Content: (await render(member)).Content,
+})));
+const memberMonth = (date: Date) => date.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const upcomingOthers = othersUpcoming.slice(0, 4);
 ---
 <Base>
@@ -89,24 +92,26 @@ const upcomingOthers = othersUpcoming.slice(0, 4);
     </div>
   </section>
 
-  {latestMember && (
-    <section class="section">
+  {featuredMembers.length > 0 && (
+    <section class="section" id="member-recognitions" aria-labelledby="member-recognitions-title">
       <div class="wrap">
         <div class="section-head">
-          <h2>Member of the month</h2>
+          <h2 id="member-recognitions-title">Members of the month</h2>
           <a href="/members">Everyone we've celebrated</a>
         </div>
-        <div class="people" style="grid-template-columns: minmax(0, 520px)">
-          <PersonCard
-            name={latestMember.data.name}
-            sub={`${latestMember.data.role ?? 'Techlahoma Member of the Month'}, ${latestMember.data.month.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`}
-            photo={latestMember.data.photo}
-            links={latestMember.data.links}
-            featured
-            badge="Member of the month"
-          >
-            {MemberBody && <MemberBody />}
-          </PersonCard>
+        <div class="people home-members">
+          {featuredMembers.map((member, index) => (
+            <PersonCard
+              name={member.data.name}
+              sub={member.data.role ?? 'Techlahoma Member of the Month'}
+              photo={member.data.photo}
+              links={member.data.links}
+              featured={index === 0}
+              badge={memberMonth(member.data.month)}
+            >
+              <member.Content />
+            </PersonCard>
+          ))}
         </div>
       </div>
     </section>
@@ -150,3 +155,10 @@ const upcomingOthers = othersUpcoming.slice(0, 4);
     </div>
   </section>
 </Base>
+
+<style>
+  .home-members { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 760px) {
+    .home-members { grid-template-columns: 1fr; }
+  }
+</style>

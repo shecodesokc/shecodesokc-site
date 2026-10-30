@@ -1,0 +1,15 @@
+---
+import SpeakersPage from '../../components/SpeakersPage.astro';
+import playlistRecordings from '../../data/playlist-recordings.json';
+import { getRecordingsPage } from '../../lib/recordings';
+
+export function getStaticPaths() {
+  const { totalPages } = getRecordingsPage(playlistRecordings.videos);
+  return Array.from({ length: totalPages - 1 }, (_, index) => {
+    const page = index + 2;
+    return { params: { page: String(page) }, props: { page } };
+  });
+}
+const { page } = Astro.props;
+---
+<SpeakersPage page={page} />

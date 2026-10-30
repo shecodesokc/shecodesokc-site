@@ -1,0 +1,41 @@
+# Untrusted PR code gets no service credentials and cannot deploy.
+# Keep this separate from deploy.yml. Do not change to pull_request_target.
+name: Pull request checks
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-checks:
+    name: PR source checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+      PUBLIC_SUPABASE_URL: ''
+      PUBLIC_SUPABASE_ANON_KEY: ''
+      PUBLIC_FORMS_ENABLED: 'false'
+    steps:
+      - name: Check out proposed source without stored Git credentials
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up the repository Node version
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Test and build from saved content
+        run: node scripts/check.mjs
+      - name: Ensure verification did not rewrite tracked source
+        run: git diff --exit-code -- src public package.json package-lock.json

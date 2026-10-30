@@ -1,0 +1,112 @@
+---
+import Base from '../layouts/Base.astro';
+import ArchivePagination from './ArchivePagination.astro';
+import { getRecordingsPage, publicationLabel } from '../lib/recordings';
+import PersonCard from './PersonCard.astro';
+import { site } from '../config/site';
+import { getCollection, render } from 'astro:content';
+import { getYouTubeThumbnailUrl, getYouTubeVideoId, isYouTubePlaylistUrl } from '../lib/youtube';
+import playlistRecordings from '../data/playlist-recordings.json';
+
+interface Props { page?: number }
+const { page = 1 } = Astro.props;
+const archive = getRecordingsPage(playlistRecordings.videos, page);
+const playlistIds = new Set(playlistRecordings.videos.map((recording) => recording.id));
+const talks = (await getCollection('speakers'))
+  .filter((talk) => {
+    const videoId = getYouTubeVideoId(talk.data.video);
+    return !videoId || !playlistIds.has(videoId);
+  })
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const rendered = await Promise.all(talks.map(async (t) => {
+  const thumbnailUrl = getYouTubeThumbnailUrl(t.data.video);
+  return {
+    ...t,
+    Content: (await render(t)).Content,
+    thumbnail: thumbnailUrl && t.data.video ? {
+      src: t.data.thumbnail ?? thumbnailUrl,
+      href: t.data.video,
+      alt: `Watch ${t.data.talk} by ${t.data.name} on YouTube`,
+    } : undefined,
+    videoLabel: isYouTubePlaylistUrl(t.data.video) ? 'Browse talk recordings' : 'Watch the talk',
+  };
+}));
+const when = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+---
+<Base title={page === 1 ? 'Speakers' : `Talk recordings, page ${page}`} description="Talk recordings from the SheCodesOKC playlist, plus meetup slides and resources.">
+  <section class="section" style="padding-bottom: 24px">
+    <div class="wrap">
+      <h1>{page === 1 ? 'Past speakers' : `Past recordings, page ${page}`}</h1>
+      <p class="lede">Members teaching members. Explore the talks in <a href={site.youtube}>our YouTube playlist</a>, from recent sessions to the archive.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 24px" id="recordings" aria-labelledby="recordings-heading">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <h2 id="recordings-heading">Talk recordings</h2>
+          <p>{archive.total} recordings, newest published first. Dates below are video publish dates, not event dates.</p>
+        </div>
+        <a href={playlistRecordings.playlistUrl}>See the full playlist</a>
+      </div>
+      <p class="archive-count">Showing {archive.first}–{archive.last} of {archive.total} recordings. Page {archive.page} of {archive.totalPages}.</p>
+      <ArchivePagination page={page} totalPages={archive.totalPages} position="top" />
+      <div class="people">
+        {archive.recordings.map((recording) => (
+          <PersonCard
+            name={recording.title}
+            sub={`${publicationLabel(recording.publishedAt)} · ${recording.channel}`}
+            thumbnail={{
+              src: recording.thumbnail,
+              href: recording.video,
+              alt: `Watch ${recording.title} on YouTube`,
+            }}
+          >
+            <p style="margin:10px 0 0"><a href={recording.video}>Watch on YouTube</a></p>
+          </PersonCard>
+        ))}
+      </div>
+      <ArchivePagination page={page} totalPages={archive.totalPages} position="bottom" />
+    </div>
+  </section>
+
+  {page === 1 && <section class="section" style="padding-top: 24px" id="more-talks" aria-labelledby="more-talks-heading">
+    <div class="wrap">
+      <div class="section-head"><h2 id="more-talks-heading">More talks and resources</h2></div>
+      <div class="people">
+        {rendered.map((t) => (
+          <PersonCard name={t.data.name} sub={`${t.data.talk}, ${when(t.data.date)}`} photo={t.data.photo} links={t.data.links} thumbnail={t.thumbnail}>
+            <t.Content />
+            {(t.data.video || t.data.slides) && (
+              <p style="margin:10px 0 0; display:flex; gap:14px; flex-wrap:wrap">
+                {t.data.video && <a href={t.data.video}>{t.videoLabel}</a>}
+                {t.data.slides && <a href={t.data.slides}>Slides and resources</a>}
+              </p>
+            )}
+          </PersonCard>
+        ))}
+      </div>
+    </div>
+  </section>}
+  {page !== 1 && <div class="wrap"><p><a href="/speakers#more-talks">More talks and resources</a></p></div>}
+
+  <section class="section tint" id="speak">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Give a talk</h2>
+      </div>
+      <p>Twenty minutes on something you figured out at work counts. So does a ten-minute lightning talk. First-time speakers are the norm here, not the exception, and we'll help you get the slides ready. We prioritize women and non-binary speakers.</p>
+      <p style="display:flex; flex-wrap:wrap; gap:10px; margin-top:20px">
+        <a class="btn btn-pink" href="/ask?topic=speak">Pitch a talk</a>
+        <a class="btn btn-outline" href={site.speakerTips}>Read our speaker tips</a>
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  #recordings { scroll-margin-top: 96px; }
+  .archive-count { color: var(--ink-soft); }
+</style>
