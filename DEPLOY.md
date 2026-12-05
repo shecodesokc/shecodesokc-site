@@ -14,7 +14,7 @@ This repository does not deploy itself. An organizer with access to that account
 - Public forms are ask, job, volunteer, and newsletter. They POST to `/api/forms` without JavaScript.
 - Accounts use email and a password. Passwords are hashed with PBKDF2-SHA-256 (20,000 iterations) after an HMAC pepper, so a database copy is not enough to crack them. The iteration count stays inside a small Worker CPU budget. Sessions are random tokens in an HttpOnly, SameSite=Lax cookie. Only the SHA-256 hash of the token is stored. The cookie is marked Secure on HTTPS.
 - Password sign-in is used instead of email magic links because magic links need a working mail provider. Cloudflare Email Service still needs a verified sending domain, and mail to arbitrary recipients needs the Workers Paid plan. This site can create accounts, sign in, and sign out with no mail vendor.
-- Organizers whose email is listed in `ADMIN_EMAILS` can open `/admin` after they sign in. That page lists stored submissions. The same rows can be read with the SQL in [docs/organizer-queries.md](docs/organizer-queries.md).
+- Organizers open `/admin` only after two checks. Their email must be listed in `ADMIN_EMAILS`, and `users.is_admin` must be `1`. Signup does not verify email and does not set that flag. Grant it with the D1 command in step 4. There is no new mail secret. Cloudflare Email Service needs a verified sending domain, so this fix does not send a confirmation message.
 - Spam controls on every public form: a hidden honeypot field, per-IP and daily D1 rate limits, and Cloudflare Turnstile when `TURNSTILE_SECRET_KEY` is set. Turnstile needs JavaScript. Leave the secret unset if no-JavaScript submissions must still succeed. The honeypot and rate limits stay on either way.
 - There is no analytics and no access log of visitor personal data. The Worker does not log emails, messages, passwords, or IP addresses. Rate limits store an HMAC of the IP, not the IP itself.
 - Old form rows are deleted when a later form, account, or admin request runs, using `FORM_RETENTION_DAYS` (30 by default, allowed range 1 to 90). Expired sessions and old sign-in attempts are deleted the same way.
@@ -35,13 +35,15 @@ Create a custom token at https://dash.cloudflare.com/profile/api-tokens for acco
 
 User / Memberships / Read is only needed if Wrangler has to discover the account id. You already have the account id, so you can leave it off and pass `--account-id` or `CLOUDFLARE_ACCOUNT_ID`.
 
-## 1. Create the D1 database
+## 1. D1 database
+
+The live database already exists. `wrangler.jsonc` binds `FORMS_DB` to `shecodesokc-forms` with database id `95386b12-d60e-4958-b0f2-afd898460a12`. Do not create a second database.
+
+The original create command, if you ever need it on a new account, is:
 
 ```sh
 npx wrangler d1 create shecodesokc-forms --account-id 654112d81f87fe7574bf151b1e730ddc
 ```
-
-Copy the `database_id` from the output into `wrangler.jsonc`, replacing `00000000-0000-0000-0000-000000000000`. The binding name must stay `FORMS_DB`. The database name must stay `shecodesokc-forms`.
 
 ## 2. Apply migrations
 
@@ -50,6 +52,7 @@ Migrations live in `worker/migrations/`:
 - `0001_forms.sql` creates `form_submissions`
 - `0002_accounts.sql` creates `users`, `sessions`, `work_profiles`, and `auth_attempts`
 - `0003_projects.sql` creates `project_submissions`
+- `0004_admin.sql` adds `users.is_admin`, default `0`
 
 ```sh
 npx wrangler d1 migrations apply shecodesokc-forms --remote --account-id 654112d81f87fe7574bf151b1e730ddc
@@ -93,7 +96,13 @@ printf '%s' 'the-second-generated-value' | npx wrangler pages secret put AUTH_PE
 printf '%s' 'organizer@example.com' | npx wrangler pages secret put ADMIN_EMAILS --project-name shecodesokc-review
 ```
 
-`ADMIN_EMAILS` is a comma-separated list of organizer account emails, lowercase is fine. Set it to the email addresses that should open `/admin`. Those people create a normal account with that same email.
+`ADMIN_EMAILS` is a comma-separated allowlist of organizer emails, lowercase is fine. Creating an account with one of those emails does not make it an organizer. After that person has signed up, grant admin for that exact row:
+
+```sh
+npx wrangler d1 execute shecodesokc-forms --remote --account-id 654112d81f87fe7574bf151b1e730ddc --command "UPDATE users SET is_admin = 1 WHERE email = 'organizer@example.com'"
+```
+
+Replace the email with the real organizer address. Apply migration `0004_admin.sql` before this update. To remove access, set `is_admin` back to `0` or remove the email from `ADMIN_EMAILS`. Both have to match. No email-verification secret or binding was added.
 
 If you are using Turnstile:
 
@@ -189,20 +198,13 @@ To exercise Turnstile locally, use Cloudflare's testing site key `1x000000000000
 | What you see | What to check |
 | --- | --- |
 | Form says it is unavailable | `FORMS_ENABLED` is `true`, `FORMS_DB` is bound, `FORM_RATE_LIMIT_SECRET` is at least 32 characters, and `FORM_ALLOWED_ORIGINS` lists the exact origin |
-| Account page says accounts are not available | `AUTH_PEPPER` is at least 32 characters and migration `0002_accounts.sql` was applied |
+| Account page says accounts are not available | `AUTH_PEPPER` is at least 32 characters and migrations through `0004_admin.sql` were applied |
 | Spam check failed | The Turnstile site key was present at build time, the secret matches that widget, and the hostnames include the site you are on |
-| `/admin` says organizers only | `ADMIN_EMAILS` contains the signed-in email |
+| `/admin` says organizers only | The signed-in email is in `ADMIN_EMAILS` and `users.is_admin` is `1` for that row. Signup alone leaves the flag at `0` |
 | Banner still shows after deploy | Confirm the deployment URL is this commit, then remove a zone Snippet or extra Worker that injects the banner |
 
-## Still to do before this is live
+## Before deploying the admin change
 
-Whoever has the Cloudflare account still needs to:
+The database id is already in `wrangler.jsonc`. No new secret or binding is required. Apply `0004_admin.sql` before deploying the commit that reads `users.is_admin`. Until that column exists, account session and `/admin` fail closed.
 
-1. Create the D1 database `shecodesokc-forms` and paste its id into `wrangler.jsonc`.
-2. Apply all three migrations to that remote database. `0003_projects.sql` adds `project_submissions`.
-3. Set `FORM_RATE_LIMIT_SECRET`, `AUTH_PEPPER`, and `ADMIN_EMAILS` on Pages project `shecodesokc-review`.
-4. Optionally create a Turnstile widget, set `TURNSTILE_SECRET_KEY`, set `PUBLIC_TURNSTILE_SITE_KEY`, and rebuild.
-5. Deploy `dist/` plus `functions/` to `shecodesokc-review`.
-6. Submit one throwaway entry of each form, including `/share`, create one throwaway account, and delete that test data. Approving the project in `/admin` does not publish it.
-
-No DNS change is required. The domain already points at the Pages project.
+After the organizer signs up with an address in `ADMIN_EMAILS`, set `is_admin` to `1` with the command in step 4. Signup alone does not open `/admin`. Then deploy `dist/` and `functions/` again. No DNS change is required.

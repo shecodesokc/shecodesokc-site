@@ -1,7 +1,6 @@
 {
   // Pages project shecodesokc-review (account 654112d81f87fe7574bf151b1e730ddc).
-  // Replace database_id with the id from `wrangler d1 create` before deploying.
-  // The all-zero id is a local placeholder. Do not deploy it.
+  // database_id is the live private D1 database shecodesokc-forms.
   // Secrets are not stored here. See DEPLOY.md.
   "name": "shecodesokc-review",
   "compatibility_date": "2026-10-29",
@@ -16,7 +15,7 @@
     {
       "binding": "FORMS_DB",
       "database_name": "shecodesokc-forms",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "95386b12-d60e-4958-b0f2-afd898460a12",
       "migrations_dir": "worker/migrations"
     }
   ]

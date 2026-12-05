@@ -178,6 +178,11 @@ function authConfig(env) {
   return { pepper: env.AUTH_PEPPER, secret: env.FORM_RATE_LIMIT_SECRET, admins };
 }
 
+function isOrganizer(user, config) {
+  // Email is not verified at signup, so the allowlist alone must not grant access.
+  return Boolean(user && Number(user.is_admin) === 1 && config.admins.includes(user.email));
+}
+
 function cookie(name, value, request, maxAge) {
   const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
   return `${name}=${value}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${maxAge}${secure}`;
@@ -214,7 +219,7 @@ async function currentUser(db, request, now) {
   const token = readCookie(request, 'sc_session');
   if (!/^[A-Za-z0-9_-]{40,80}$/.test(token)) return null;
   const tokenHash = await sha256(token);
-  return db.prepare(`SELECT users.id AS id, users.email AS email FROM sessions
+  return db.prepare(`SELECT users.id AS id, users.email AS email, users.is_admin AS is_admin FROM sessions
     JOIN users ON users.id = sessions.user_id
     WHERE sessions.token_hash = ? AND sessions.expires_at > ?`).bind(tokenHash, now).first();
 }
@@ -335,7 +340,7 @@ export async function handleAccount(request, env, now = Date.now()) {
     if (path === '/api/auth/session' && request.method === 'GET') {
       const user = await currentUser(db, request, now);
       if (!user) return json(200, { user: null, admin: false });
-      return json(200, { user: { email: user.email }, admin: config.admins.includes(user.email) });
+      return json(200, { user: { email: user.email }, admin: isOrganizer(user, config) });
     }
 
     if (path === '/api/profiles/me' && request.method === 'GET') {
@@ -348,7 +353,7 @@ export async function handleAccount(request, env, now = Date.now()) {
     if (path === '/admin' && request.method === 'GET') {
       const user = await currentUser(db, request, now);
       if (!user) return html(401, 'Sign in required', 'Sign in with an organizer account, then open this page again.');
-      if (!config.admins.includes(user.email)) return html(403, 'Organizers only', 'This page is for organizers.');
+      if (!isOrganizer(user, config)) return html(403, 'Organizers only', 'This page is for organizers.');
       const { results } = await db.prepare('SELECT form_name, fields_json, created_at FROM form_submissions ORDER BY created_at DESC LIMIT 100').all();
       let projectsHtml = '<p>Project review is unavailable until the latest database migration is applied.</p>';
       try { projectsHtml = await projectAdminHtml(db); } catch { /* Migration 0003 is not on this database yet. */ }
@@ -361,7 +366,7 @@ export async function handleAccount(request, env, now = Date.now()) {
     if (path === '/api/admin/projects' && request.method === 'POST') {
       const reviewer = await currentUser(db, request, now);
       if (!reviewer) return html(401, 'Sign in required', 'Sign in with an organizer account, then try again.');
-      if (!config.admins.includes(reviewer.email)) return html(403, 'Organizers only', 'This page is for organizers.');
+      if (!isOrganizer(reviewer, config)) return html(403, 'Organizers only', 'This page is for organizers.');
       return reviewProject(request, db, now);
     }
 

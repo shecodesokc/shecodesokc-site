@@ -128,6 +128,9 @@ test('a project is stored pending and stays off the public site until review', a
 
   const organizer = await handleAccount(accountCall('/api/auth/signup', { body: { email: 'organizer@example.test', password: 'organizer-password' } }), env, NOW);
   const adminCookie = sessionCookie(organizer);
+  const unconfirmed = await handleAccount(accountCall('/admin', { method: 'GET', cookie: adminCookie }), env, NOW);
+  assert.equal(unconfirmed.status, 403);
+  sql.prepare('UPDATE users SET is_admin = 1 WHERE email = ?').run('organizer@example.test');
   const admin = await handleAccount(accountCall('/admin', { method: 'GET', cookie: adminCookie }), env, NOW);
   const page = await admin.text();
   assert.equal(admin.status, 200);
@@ -261,6 +264,10 @@ test('a stranger cannot approve a project', async (t) => {
   assert.equal(anonymous.status, 401);
   const missing = await handleAccount(accountCall('/api/auth/signup', { body: { email: 'organizer@example.test', password: 'organizer-password' } }), env, NOW);
   const cookie = sessionCookie(missing);
+  const unconfirmed = await handleAccount(accountCall('/api/admin/projects', { body: { id, status: 'approved' }, cookie }), env, NOW);
+  assert.equal(unconfirmed.status, 403);
+  assert.equal(sql.prepare('SELECT status FROM project_submissions').get().status, 'pending');
+  sql.prepare('UPDATE users SET is_admin = 1 WHERE email = ?').run('organizer@example.test');
   const absent = await handleAccount(accountCall('/api/admin/projects', { body: { id: '00000000-0000-4000-8000-000000000000', status: 'approved' }, cookie }), env, NOW);
   assert.equal(absent.status, 404);
   assert.equal(sql.prepare('SELECT status FROM project_submissions').get().status, 'pending');

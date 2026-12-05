@@ -101,6 +101,10 @@ test('signup, sign-in, profile, public list, sign-out, and admin review', async 
 
   const organizer = await handleAccount(call('/api/auth/signup', { body: { email: 'organizer@example.test', password: 'organizer-password' } }), env, NOW + 9);
   const adminCookie = sessionCookie(organizer);
+  assert.equal(sql.prepare('SELECT is_admin FROM users WHERE email = ?').get('organizer@example.test').is_admin, 0);
+  const unconfirmed = await handleAccount(call('/admin', { method: 'GET', cookie: adminCookie }), env, NOW + 9);
+  assert.equal(unconfirmed.status, 403);
+  sql.prepare('UPDATE users SET is_admin = 1 WHERE email = ?').run('organizer@example.test');
   const admin = await handleAccount(call('/admin', { method: 'GET', cookie: adminCookie }), env, NOW + 10);
   assert.equal(admin.status, 200);
   const page = await admin.text();
@@ -127,6 +131,16 @@ test('missing account secrets fail closed and short passwords are rejected', asy
   const weak = await handleAccount(call('/api/auth/signup', { body: { email: 'person@example.test', password: 'short' } }), ready.env, NOW);
   assert.equal(weak.status, 400);
   assert.equal(ready.sql.prepare('SELECT count(*) AS n FROM users').get().n, 0);
+});
+
+test('an admin flag outside the allowlist does not open admin', async (t) => {
+  const { env, sql } = setup(t, { ADMIN_EMAILS: 'organizer@example.test' });
+  const signup = await handleAccount(call('/api/auth/signup', { body: { email: 'person@example.test', password: 'long-password-1' } }), env, NOW);
+  sql.prepare('UPDATE users SET is_admin = 1 WHERE email = ?').run('person@example.test');
+  const cookie = sessionCookie(signup);
+  assert.equal((await handleAccount(call('/admin', { method: 'GET', cookie }), env, NOW)).status, 403);
+  const session = await handleAccount(call('/api/auth/session', { method: 'GET', cookie }), env, NOW);
+  assert.equal((await session.json()).admin, false);
 });
 
 test('cross-site account posts are rejected', async (t) => {

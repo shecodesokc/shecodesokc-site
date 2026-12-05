@@ -1,6 +1,6 @@
 # Organizer queries for form submissions
 
-Form submissions are stored in the D1 database `shecodesokc-forms`. After you sign in with an email listed in the `ADMIN_EMAILS` secret, open `/admin` for a private HTML view of the latest 100 rows.
+Form submissions are stored in the D1 database `shecodesokc-forms` (`95386b12-d60e-4958-b0f2-afd898460a12`). Open `/admin` only after you sign in with an email listed in `ADMIN_EMAILS` and an operator has set `users.is_admin` to `1` for that account. Signup does not do that, because the address is not verified.
 
 You can also inspect the database through the Cloudflare dashboard or Wrangler. Do not publish exports.
 

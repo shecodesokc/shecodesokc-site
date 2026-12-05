@@ -62,7 +62,7 @@ Cloudflare's trusted `CF-Connecting-IP` is HMACed before storage. No raw IP is s
 
 The content fingerprint is a separate HMAC retained with its row. Rotating the secret resets counters/deduplication. Shared networks share limits. These controls count saved records, not invalid attempts; they do not prevent distributed abuse or request-cost abuse. Evaluate separately authorized edge/rate rules and operational alerts before launch. Mandatory JavaScript CAPTCHA is deliberately absent to preserve no-JS use.
 
-Do not run behind a different proxy that trusts client-supplied `CF-Connecting-IP`. There is no public read API. Organizers review submissions at `/admin` after signing in with an `ADMIN_EMAILS` account. The Worker logs no fields, emails, IPs or tokens; review platform logging and least-privilege operator access too. Intended private access is not a claim of a completed security audit.
+Do not run behind a different proxy that trusts client-supplied `CF-Connecting-IP`. There is no public read API. Organizers review submissions at `/admin` only when their email is in `ADMIN_EMAILS` and `users.is_admin` is `1`. Signup does not set that flag. The Worker logs no fields, emails, IPs or tokens; review platform logging and least-privilege operator access too. Intended private access is not a claim of a completed security audit.
 
 ## Organizer review, export, and retention
 
