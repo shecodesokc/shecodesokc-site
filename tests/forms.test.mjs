@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import worker, { handleForm, deliverNotification, maintainForms, MAX_BODY_BYTES } from '../worker/forms.mjs';
+import worker, { handleForm, deliverNotification, maintainForms } from '../worker/forms.mjs';
+
+// Match the Worker's MAX_BODY_BYTES constant (not exported to avoid Workers runtime errors)
+const MAX_BODY_BYTES = 64 * 1024;
 
 // Tests exercise real SQLite statements in memory, not a deployed D1 service.
 // No outbound network, mail, real credentials, or persistent data are used.

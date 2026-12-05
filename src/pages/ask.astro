@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { site } from '../config/site';
 import { formsEnabled } from '../config/forms';
+import Turnstile from '../components/Turnstile.astro';
 ---
 <Base title="Ask us" description="Send SheCodesOKC a question, pitch a talk, or ask about sponsoring a meetup.">
   <section class="section" style="padding-bottom: 24px">
@@ -44,6 +45,8 @@ import { formsEnabled } from '../config/forms';
           <label for="message">Message</label>
           <textarea id="message" name="message" required maxlength="4000" placeholder="If it's a talk, tell us the topic and roughly how long. If it's a question, just ask."></textarea>
         </div>
+
+        {formsEnabled && <Turnstile id="ask-turnstile" />}
 
         <div>
           <button class="btn btn-pink" type="submit" disabled={!formsEnabled}>Send message</button>

@@ -1,4 +1,16 @@
 {
-  "fetchedAt": "2026-10-30T04:12:31.258Z",
-  "events": []
+  "fetchedAt": "2026-12-05T14:33:51.528Z",
+  "events": [
+    {
+      "id": "event_317497738@meetup.com",
+      "group": "shecodesokc",
+      "groupName": "SheCodesOKC",
+      "title": "Techmas🎄",
+      "start": "2026-12-05T19:00:00.000Z",
+      "end": "2026-12-05T21:00:00.000Z",
+      "location": "",
+      "description": "SheCodesOKC\nSheCodesOKC is teaming up with Coffee & Code and all the Techlahoma user groups for a combined final social of the year! Come grab a warm drink and reminisce on 2026 memories with fellow techies.\n\nWe have reserved a room at the cafe for our event; look for the Coffee & Code sign!\n\n🚗 There is a parking lot across the street and street parking options.",
+      "url": "https://www.meetup.com/shecodesokc/events/317497738/"
+    }
+  ]
 }
