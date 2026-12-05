@@ -83,7 +83,7 @@ a { color: var(--pink-light); text-underline-offset: 3px; } a:hover { color: var
 .btn-white:hover { background: var(--text); color: var(--bg); }
 .btn[disabled], .btn[aria-disabled="true"] { background: var(--surface-2); color: var(--text-muted); border-color: var(--line); cursor: not-allowed; transform: none; }
 
-.card { background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015)); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 24px; }
+.card { background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015)); border-width: 1px; border-style: solid; border-color: var(--line); border-radius: var(--radius-l); padding: 24px; }
 .chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--radius-pill);
   background: rgba(23,23,28,.85); border: 1px solid var(--line-strong); color: var(--text); font: 500 var(--t-14)/1 var(--font-body); }
 .chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--pink); }
@@ -163,8 +163,9 @@ a { color: var(--pink-light); text-underline-offset: 3px; } a:hover { color: var
 .field .opt { font-weight: 400; color: var(--text-muted); }
 .field .hint { margin: 6px 0 0; font-size: var(--t-14); line-height: 1.4; color: var(--text-muted); }
 .input, .textarea, .field input, .field textarea, .field select, .newsletter-row input { width: 100%; box-sizing: border-box; min-height: 48px; padding: 12px 14px; font: 400 var(--t-16)/1.4 var(--font-body); color: var(--text);
-  background: var(--bg); border: 1.5px solid var(--line-strong); border-radius: var(--radius-s);
+  background: var(--bg); appearance: none; border-width: 1.5px; border-style: solid; border-color: var(--line-strong); border-radius: var(--radius-s);
   transition: border-color var(--dur-fast) var(--ease-soft), box-shadow var(--dur-fast) var(--ease-soft); }
+.field select { padding-right: 36px; background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%); background-position: calc(100% - 18px) center, calc(100% - 12px) center; background-size: 6px 6px, 6px 6px; background-repeat: no-repeat; }
 .textarea, .field textarea { min-height: 120px; resize: vertical; }
 .input::placeholder, .textarea::placeholder, .field input::placeholder, .field textarea::placeholder, .newsletter-row input::placeholder { color: var(--text-muted); opacity: 1; }
 .input:hover, .textarea:hover, .field input:hover, .field textarea:hover, .field select:hover, .newsletter-row input:hover { border-color: var(--text-muted); }
@@ -183,7 +184,7 @@ a { color: var(--pink-light); text-underline-offset: 3px; } a:hover { color: var
 .file input:focus-visible + .btn { outline: 3px solid var(--focus); outline-offset: 3px; }
 .file .name { color: var(--text-body); font-size: var(--t-14); }
 .check { display: flex; gap: 12px; align-items: flex-start; }
-.check input, .field.check input, input[type="checkbox"] { appearance: none; flex: none; width: 24px; height: 24px; margin: 1px 0 0; border: 1.5px solid var(--line-strong); border-radius: 6px; background: var(--bg); display: grid; place-content: center; cursor: pointer; }
+.check input, .field.check input, input[type="checkbox"] { appearance: none; flex: none; width: 24px; min-width: 24px; height: 24px; min-height: 24px; margin: 1px 0 0; padding: 0; border-width: 1.5px; border-style: solid; border-color: var(--line-strong); border-radius: 6px; background: var(--bg); display: grid; place-content: center; cursor: pointer; }
 .check input::after, .field.check input::after, input[type="checkbox"]::after { content: ""; width: 12px; height: 7px; border-left: 3px solid var(--bg); border-bottom: 3px solid var(--bg); transform: rotate(-45deg) translate(1px, -1px) scale(0); transition: transform var(--dur-fast) var(--ease-out); }
 .check input:checked, .field.check input:checked, input[type="checkbox"]:checked { background: var(--pink-light); border-color: var(--pink-light); }
 .check input:checked::after, .field.check input:checked::after, input[type="checkbox"]:checked::after { transform: rotate(-45deg) translate(1px, -1px) scale(1); }

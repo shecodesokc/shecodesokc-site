@@ -27,7 +27,7 @@ p { margin: 0 0 1em; max-width: 65ch; }
 
 @media (max-width: 860px) {
   .header-bar { flex-wrap: wrap; }
-  .brand { width: 104px; }
+  .brand { width: 88px; }
   .nav { flex: 1 0 100%; flex-direction: column; align-items: stretch; margin-left: 0; padding: 4px 0 12px; }
   .nav a { padding: 12px; }
   .header-cta { margin-left: auto; padding: 8px 14px; font-size: var(--t-14); min-height: 44px; }
