@@ -33,9 +33,9 @@ const tiers = [
     <div class="wrap">
       <div class="connect">
         {tiers.map((t) => (
-          <div class="card" style="border:2px solid var(--lilac-line); border-radius:10px; padding:24px">
+          <div class="card reveal">
             <h3>{t.name}</h3>
-            <p style="color:var(--ink-soft)">{t.what}</p>
+            <p>{t.what}</p>
             <ul style="padding-left:18px; margin:12px 0 0">
               {t.gets.map((g) => <li style="margin-bottom:6px">{g}</li>)}
             </ul>
@@ -50,7 +50,7 @@ const tiers = [
 
   <section class="section tint">
     <div class="wrap">
-      <div class="section-head"><h2>Who's helped so far</h2></div>
+      <div class="section-head reveal"><h2>Who's helped so far</h2></div>
       <div class="sponsors" style="font-size:1.1rem; font-weight:700">
         {site.sponsors.map((s) => <a href={s.url}>{s.name}</a>)}
       </div>

@@ -27,7 +27,7 @@ function json(status, body, extraHeaders = {}) {
 }
 
 function html(status, title, message, extraHeaders = {}) {
-  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | SheCodesOKC</title><style>body{font:18px/1.6 system-ui,sans-serif;background:#fffaf7;color:#242033;max-width:44rem;margin:8vh auto;padding:1.5rem}a{color:#723255}h1{line-height:1.2}</style><main><h1>${title}</h1><p>${message}</p><p><a href="/work/me">Return to your profile</a></p></main></html>`, {
+  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | SheCodesOKC</title><style>body{background:#0B0B0F;color:#B9B5C1;font:16px/1.6 system-ui,sans-serif;max-width:44rem;margin:8vh auto;padding:1.5rem}h1{color:#fff;line-height:1.15}a{color:#FF6CAC}a:focus-visible{outline:3px solid #F2B705;outline-offset:3px}</style><main><h1>${title}</h1><p>${message}</p><p><a href="/work/me">Return to your profile</a></p></main></html>`, {
     status,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
@@ -309,7 +309,7 @@ function adminPage(submissions, projectsHtml) {
     const when = escapeHtml(new Date(row.created_at).toISOString());
     return `<article><h2>${escapeHtml(row.form_name)}</h2><p>${when}</p><dl>${items || '<dd>No readable fields</dd>'}</dl></article>`;
   }).join('');
-  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Form submissions | SheCodesOKC</title><style>body{font:18px/1.5 system-ui,sans-serif;background:#fffaf7;color:#242033;max-width:52rem;margin:4vh auto;padding:1.5rem}a{color:#723255}article{border-top:1px solid #dedce2;padding:1rem 0}dt{font-weight:700}dd{margin:0 0 .6rem;white-space:pre-wrap}.review form{display:inline}</style><main><h1>Form submissions</h1><p>Private organizer view. Form rows are deleted after the retention window. Do not publish this page.</p>${projectsHtml}<h2>Other form submissions</h2>${blocks || '<p>No submissions are stored right now.</p>'}<p><a href="/">Back to the site</a></p></main></html>`, {
+  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Form submissions | SheCodesOKC</title><style>body{background:#0B0B0F;color:#B9B5C1;font:16px/1.6 system-ui,sans-serif;max-width:52rem;margin:4vh auto;padding:1.5rem}h1,h2{color:#fff;line-height:1.15}a{color:#FF6CAC}a:focus-visible,button:focus-visible{outline:3px solid #F2B705;outline-offset:3px}article{border-top:1px solid #2E2E3A;padding:1rem 0}dt{font-weight:700;color:#fff}dd{margin:0 0 .6rem;white-space:pre-wrap}.review form{display:inline;margin-right:8px}button{min-height:48px;padding:10px 18px;border-radius:999px;border:2px solid transparent;cursor:pointer;font:600 16px/1.2 system-ui,sans-serif}.review form:first-child button{background:#FF6CAC;color:#0B0B0F}.review form:last-child button{background:transparent;color:#fff;border-color:#77717E}</style><main><h1>Form submissions</h1><p>Private organizer view. Form rows are deleted after the retention window. Do not publish this page.</p>${projectsHtml}<h2>Other form submissions</h2>${blocks || '<p>No submissions are stored right now.</p>'}<p><a href="/">Back to the site</a></p></main></html>`, {
     status: 200,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',

@@ -42,11 +42,11 @@ const when = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: '
 
   <section class="section tint" id="post">
     <div class="wrap">
-      <div class="section-head">
+      <div class="section-head reveal">
         <h2>Post a job</h2>
         <p>An organizer reviews each one before it goes up, usually within a few days.</p>
       </div>
-      <form class="form" name="job" method="POST" action="/api/forms" aria-describedby="job-status">
+      <form class="form form-card reveal reveal--scale" name="job" method="POST" action="/api/forms" aria-describedby="job-status">
         <input type="hidden" name="form-name" value="job" />
         <p class="hidden" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label></p>
         <p id="job-status">{formsEnabled ? 'Submissions are saved for organizer review, not published automatically. Please do not include sensitive information.' : 'Online job submissions are not switched on yet. Please contact the organizers through Techlahoma Slack.'}</p>

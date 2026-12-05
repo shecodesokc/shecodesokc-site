@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import EventRow from '../components/EventRow.astro';
 import PersonCard from '../components/PersonCard.astro';
-import CommunitySignal from '../components/CommunitySignal.astro';
+import Logo from '../components/Logo.astro';
 import { site } from '../config/site';
 import { nextEvent, othersUpcoming, day, month, weekday, time, venueName } from '../lib/events';
 import { getCollection, render } from 'astro:content';
@@ -16,26 +16,41 @@ const memberMonth = (date: Date) => date.toLocaleDateString('en-US', { month: 'l
 const upcomingOthers = othersUpcoming.slice(0, 4);
 ---
 <Base>
-  <section class="hero">
-    <div class="wrap">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="signal-dot" aria-hidden="true"></span> SheCodesOKC / Oklahoma City</p>
-        <h1><span>Women</span> <span>building tech.</span> <span class="hero-accent">Together.</span></h1>
-        <p class="lede">
-          A community of women developers, data engineers, and technologists. Sharing what we know. Building what comes next.
-        </p>
-        <div class="actions">
-          <a class="btn btn-pink" href={site.meetup} target="_blank" rel="noopener">Join us on Meetup</a>
-          <a class="btn btn-outline" href="#connect">Find your people <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 13 13 3M3 3h10v10" stroke="currentColor" stroke-width="1.5" /></svg></a>
-        </div>
-        <p class="welcome">Women, non-binary people, and men are welcome at our events.</p>
-        <p class="fine">Free to attend. Every event follows the <a href={site.codeOfConduct}>Techlahoma code of conduct</a>.</p>
-      </div>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero__glow hero__glow--pink" aria-hidden="true"></div>
+    <div class="hero__glow hero__glow--violet" aria-hidden="true"></div>
+    <div class="hero__orbits" aria-hidden="true">
+      <div class="orbit orbit--1"><span class="ring"></span></div>
+      <div class="orbit orbit--2"><span class="ring"></span></div>
+      <div class="orbit orbit--3"><span class="ring"></span></div>
+    </div>
+    <div class="hero__logo" data-in style="--i:0"><Logo /></div>
+    <p class="eyebrow" data-in style="--i:1">Oklahoma City · Free community meetups</p>
+    <h1 id="hero-title"><span class="line" data-in style="--i:2">Women building tech.</span><span class="line accent hero-accent" data-in style="--i:3">Together.</span></h1>
+    <p class="hero__sub lede" data-in style="--i:4">
+      A community of women developers, data engineers, and technologists. Sharing what we know. Building what comes next.
+    </p>
+    <div class="hero__cta" data-in style="--i:5">
+      <a class="btn btn-primary" href="/share">Share your project</a>
+      <a class="btn btn-ghost" href={site.meetup} target="_blank" rel="noopener">Join us on Meetup</a>
+      <a class="btn btn-ghost" href="#connect">Find your people</a>
+    </div>
+    <div class="hero__chips" aria-hidden="true">
+      <span class="chip">Monthly meetups</span>
+      <span class="chip">Speakers</span>
+      <span class="chip">Member projects</span>
+    </div>
+    <div class="hero__more" data-in style="--i:5">
+      <p class="welcome">Women, non-binary people, and men are welcome at our events.</p>
+      <p class="fine">Free to attend. Every event follows the <a href={site.codeOfConduct}>Techlahoma code of conduct</a>.</p>
+    </div>
+    <div class="hero-foot"><span>Learn from each other.</span><span>Make something together.</span><span>SheCodes / OKC</span></div>
+  </section>
 
-      <div class="hero-aside">
-        <CommunitySignal />
+  <section class="section" id="next">
+    <div class="wrap">
       {nextEvent ? (
-        <aside class="ticket" aria-label="Next meetup">
+        <aside class="ticket card reveal" aria-label="Next meetup">
           <p class="kicker">Next meetup</p>
           <div class="date">
             <span class="day">{day(nextEvent.start)}</span>
@@ -47,43 +62,41 @@ const upcomingOthers = othersUpcoming.slice(0, 4);
             {nextEvent.location && <><br />{venueName(nextEvent.location)}</>}
           </p>
           <div class="actions">
-            <a class="btn btn-white" href={nextEvent.url} target="_blank" rel="noopener">RSVP on Meetup</a>
-            <a class="btn btn-small" style="color:#fff; text-decoration:underline; padding-inline:6px" href="/events">All events</a>
+            <a class="btn btn-primary" href={nextEvent.url} target="_blank" rel="noopener">RSVP on Meetup</a>
+            <a href="/events">All events</a>
           </div>
         </aside>
       ) : (
-        <aside class="ticket empty" aria-label="Next meetup">
+        <aside class="ticket card reveal empty" aria-label="Next meetup">
           <p class="kicker">Next meetup</p>
           <h2>The next date is coming soon.</h2>
           <p class="meta">Join the Meetup group and you'll get an email the moment it's posted.</p>
           <div class="actions">
-            <a class="btn btn-white" href={site.meetup} target="_blank" rel="noopener">Follow on Meetup</a>
+            <a class="btn btn-primary" href={site.meetup} target="_blank" rel="noopener">Follow on Meetup</a>
           </div>
         </aside>
       )}
-      </div>
     </div>
-    <div class="hero-foot wrap" aria-hidden="true"><span>Learn from each other.</span><span>Make something together.</span><span>SheCodes / OKC</span></div>
   </section>
 
   <section class="section tint" id="connect">
     <div class="wrap">
-      <div class="section-head">
+      <div class="section-head reveal">
         <h2>Three places to find us</h2>
         <p>Get involved in our community. Connect with fellow developers, data engineers, and technologists, and build your network.</p>
       </div>
       <div class="connect">
-        <a class="card" href={site.meetup} target="_blank" rel="noopener">
+        <a class="card reveal" style="--i:0" href={site.meetup} target="_blank" rel="noopener">
           <h3>Meetup</h3>
           <p>RSVP for the monthly meetup and see what's coming up. Free, and it's where we post everything first.</p>
           <span class="go">Go to Meetup</span>
         </a>
-        <a class="card" href={site.slack} target="_blank" rel="noopener">
+        <a class="card reveal" style="--i:1" href={site.slack} target="_blank" rel="noopener">
           <h3>Slack</h3>
           <p>We hang out in {site.slackChannel} inside Techlahoma's Slack. Join the workspace, then message {site.slackContacts.slice(0, -1).join(', ')} or {site.slackContacts.at(-1)} for a channel invite.</p>
           <span class="go">Join the Slack</span>
         </a>
-        <a class="card" href={site.techlahoma} target="_blank" rel="noopener">
+        <a class="card reveal" style="--i:2" href={site.techlahoma} target="_blank" rel="noopener">
           <h3>Techlahoma</h3>
           <p>We're one of many free user groups in Oklahoma. Techlahoma runs the rest, plus conferences like ThunderPlains.</p>
           <span class="go">See all groups</span>
@@ -95,7 +108,7 @@ const upcomingOthers = othersUpcoming.slice(0, 4);
   {featuredMembers.length > 0 && (
     <section class="section" id="member-recognitions" aria-labelledby="member-recognitions-title">
       <div class="wrap">
-        <div class="section-head">
+        <div class="section-head reveal">
           <h2 id="member-recognitions-title">Members of the month</h2>
           <a href="/members">Everyone we've celebrated</a>
         </div>
@@ -108,6 +121,7 @@ const upcomingOthers = othersUpcoming.slice(0, 4);
               links={member.data.links}
               featured={index === 0}
               badge={memberMonth(member.data.month)}
+              revealIndex={index}
             >
               <member.Content />
             </PersonCard>
@@ -119,13 +133,13 @@ const upcomingOthers = othersUpcoming.slice(0, 4);
 
   <section class="section tint">
     <div class="wrap">
-      <div class="section-head">
+      <div class="section-head reveal">
         <h2>Around Techlahoma this month</h2>
         <a href="/events">All upcoming events</a>
       </div>
       {upcomingOthers.length ? (
         <ul class="events">
-          {upcomingOthers.map((e) => <EventRow event={e} showGroup />)}
+          {upcomingOthers.map((e, i) => <EventRow event={e} showGroup revealIndex={i} />)}
         </ul>
       ) : (
         <p class="empty-note">Nothing from the other groups on the calendar right now. Check <a href={site.techlahoma}>techlahoma.org</a>.</p>
@@ -136,17 +150,17 @@ const upcomingOthers = othersUpcoming.slice(0, 4);
   <section class="section">
     <div class="wrap">
       <div class="connect">
-        <a class="card" href="/work">
+        <a class="card reveal" style="--i:0" href="/work">
           <h3>Members looking for work</h3>
           <p>Hiring? Browse members who are open to new roles. Looking? Add yourself in a minute.</p>
           <span class="go">See who's looking</span>
         </a>
-        <a class="card" href="/speakers">
+        <a class="card reveal" style="--i:1" href="/speakers">
           <h3>Past speakers</h3>
           <p>Talks we've hosted, with recordings and slides where we have them.</p>
           <span class="go">Browse talks</span>
         </a>
-        <a class="card" href="/ask">
+        <a class="card reveal" style="--i:2" href="/ask">
           <h3>Ask us anything</h3>
           <p>Questions, ideas, a talk you'd like to give, or a company that wants to sponsor. One form for all of it.</p>
           <span class="go">Send a message</span>

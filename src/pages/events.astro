@@ -22,7 +22,7 @@ const otherGroups = groups.filter((g) => !g.self);
 
   <section class="section" style="padding-top: 24px">
     <div class="wrap">
-      <div class="section-head"><h2>SheCodesOKC, coming up</h2></div>
+      <div class="section-head reveal"><h2>SheCodesOKC, coming up</h2></div>
       {ourUpcoming.length ? (
         <ul class="events">{ourUpcoming.map((e) => <EventRow event={e} />)}</ul>
       ) : (
@@ -33,7 +33,7 @@ const otherGroups = groups.filter((g) => !g.self);
 
   <section class="section tint">
     <div class="wrap">
-      <div class="section-head">
+      <div class="section-head reveal">
         <h2>Other Techlahoma groups</h2>
         <p>Free meetups across Oklahoma. We show {otherGroups.map((g) => g.name).join(', ')}.</p>
       </div>
@@ -47,7 +47,7 @@ const otherGroups = groups.filter((g) => !g.self);
 
   <section class="section">
     <div class="wrap">
-      <div class="section-head">
+      <div class="section-head reveal">
         <h2>Where we've been</h2>
         <p>Looking for the talk? Most are on our <a href="/speakers">speakers page</a>.</p>
       </div>

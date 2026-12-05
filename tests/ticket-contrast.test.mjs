@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
+const theme = readFileSync(new URL('../src/styles/theme.css', import.meta.url), 'utf8');
 const rgb = (hex) => hex.match(/[a-f\d]{2}/gi).map((value) => parseInt(value, 16));
 const luminance = (color) => color.map((channel) => {
   const value = channel / 255;
@@ -13,37 +14,37 @@ const contrast = (a, b) => {
   return (values[0] + 0.05) / (values[1] + 0.05);
 };
 
-test('ticket text meets 4.5:1 contrast on its base and decorative overlay', () => {
-  const token = css.match(/--pink-deep:\s*(#[a-f\d]{6})/i)?.[1];
-  assert.ok(token, 'deep-pink token is present');
-  assert.match(css, /\.ticket\s*\{[^}]*background:\s*var\(--pink-deep\)/);
-  const background = rgb(token);
-  const opacity = Number(css.match(/\.ticket::after\s*\{[^}]*rgba\(255,\s*255,\s*255,\s*([\d.]+)\)/)?.[1]);
-  assert.ok(Number.isFinite(opacity), 'decoration opacity is known');
-  const overlay = background.map((value) => 255 * opacity + value * (1 - opacity));
-  for (const [name, color] of [['base', background], ['overlay', overlay]]) {
-    assert.ok(contrast([255, 255, 255], color) >= 4.5, `${name} contrast is ${contrast([255, 255, 255], color).toFixed(2)}:1`);
-  }
+test('ticket text stays opaque and primary buttons use dark text on pink-light', () => {
+  const token = theme.match(/--pink-deep:\s*(#[a-f\d]{6})/i)?.[1];
+  assert.equal(token?.toLowerCase(), '#c20f66');
+  assert.match(theme, /--pink-light:\s*#FF6CAC/i);
+  assert.match(theme, /\.btn-primary[^{]*\{[^}]*color:\s*var\(--bg\)/);
+  assert.doesNotMatch(theme, /background:\s*var\(--pink\)[^;]*;[^}]*color:\s*(#fff|#ffffff|var\(--white\))/i);
   for (const selector of ['kicker', 'meta']) {
     const rule = css.match(new RegExp(`\\.ticket \\.${selector}\\s*\\{([^}]+)\\}`))?.[1];
-    assert.ok(rule);
+    assert.ok(rule, selector);
     assert.doesNotMatch(rule, /opacity:/, `${selector} text must stay fully opaque`);
   }
 });
 
 test('homepage centers women building technology with an inclusive event welcome', () => {
   const page = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
-  assert.match(page, /<h1><span>Women<\/span> <span>building tech\.<\/span> <span class="hero-accent">Together\.<\/span><\/h1>/);
+  assert.match(page, /Women building tech\./);
+  assert.match(page, /hero-accent[^>]*>Together\./);
   assert.match(page, /women developers, data engineers, and technologists/);
   assert.match(page, /Women, non-binary people, and men are welcome at our events/);
   assert.doesNotMatch(page, /Your tech community in OKC/);
 });
 
-test('futuristic hero text and controls retain AA text contrast', () => {
-  const dark = rgb('#17171c');
-  for (const hex of ['#ffffff', '#ff6cac', '#dedbe2', '#b9b5c1', '#d1cdd7']) {
-    assert.ok(contrast(rgb(hex), dark) >= 4.5, `${hex} against hero background is ${contrast(rgb(hex), dark).toFixed(2)}:1`);
+test('hero text and controls retain AA contrast on the dark background', () => {
+  const dark = rgb('#0b0b0f');
+  const surface = rgb('#17171c');
+  for (const hex of ['#ffffff', '#ff6cac', '#b9b5c1', '#9a96a6', '#8f7ff0']) {
+    assert.ok(contrast(rgb(hex), dark) >= 4.5, `${hex} against the page background is ${contrast(rgb(hex), dark).toFixed(2)}:1`);
+    assert.ok(contrast(rgb(hex), surface) >= 4.5, `${hex} against a surface is ${contrast(rgb(hex), surface).toFixed(2)}:1`);
   }
+  assert.ok(contrast(rgb('#0b0b0f'), rgb('#ff6cac')) >= 4.5, 'dark text on pink-light buttons');
+  assert.ok(contrast(rgb('#ffffff'), rgb('#fe2784')) < 4.5, 'white text on brand pink stays unused');
 });
 
 test('typography is self-hosted with licensed assets and readable fallbacks', () => {
@@ -52,12 +53,14 @@ test('typography is self-hosted with licensed assets and readable fallbacks', ()
   for (const file of ['chakra-petch-600.woff2', 'chakra-petch-700.woff2', 'ibm-plex-sans-400.woff2']) {
     const bytes = readFileSync(new URL(`../public/fonts/${file}`, import.meta.url));
     assert.equal(bytes.subarray(0, 4).toString(), 'wOF2', `${file} is a valid WOFF2 asset`);
-    assert.match(css, new RegExp(file.replaceAll('.', '\\.')));
   }
   for (const family of ['chakrapetch', 'ibmplexsans']) {
     assert.match(readFileSync(new URL(`../public/fonts/${family}-OFL.txt`, import.meta.url), 'utf8'), /SIL OPEN FONT LICENSE/);
   }
-  assert.match(css, /font-display: swap/);
+  assert.match(theme, /font-display: swap/);
+  assert.match(theme, /chakra-petch-600\.woff2/);
+  assert.match(theme, /chakra-petch-700\.woff2/);
+  assert.match(theme, /ibm-plex-sans-400\.woff2/);
 });
 
 
