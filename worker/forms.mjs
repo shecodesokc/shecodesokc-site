@@ -54,10 +54,10 @@ function configuration(env) {
   })) return null;
   if (!['manual', 'webhook'].includes(env.FORM_NOTIFICATION_MODE)) return null;
   if (env.FORM_NOTIFICATION_MODE === 'webhook' && !notificationConfig(env)) return null;
-  // Turnstile is optional but strongly recommended. If secret is set, verification is required.
-  const turnstileSecret = env.TURNSTILE_SECRET_KEY || '';
-  const turnstileRequired = turnstileSecret.length >= 32;
-  return { retention, origins, turnstileSecret, turnstileRequired };
+  // Any configured secret makes the spam check mandatory. Leave it unset to rely on
+  // the honeypot and rate limits, which still work when JavaScript is disabled.
+  const turnstileSecret = typeof env.TURNSTILE_SECRET_KEY === 'string' ? env.TURNSTILE_SECRET_KEY : '';
+  return { retention, origins, turnstileSecret, turnstileRequired: turnstileSecret.length > 0 };
 }
 
 function notificationConfig(env) {
@@ -135,13 +135,29 @@ export function validateForm(params, skipTurnstile = false) {
   return { form, fields, turnstileResponse: params.get('cf-turnstile-response') || '' };
 }
 
+function clientIp(request) {
+  const supplied = request.headers.get('CF-Connecting-IP');
+  if (supplied && supplied.length <= 64 && /^[0-9a-f:.]+$/i.test(supplied)) return supplied;
+  // wrangler pages dev does not always attach the Cloudflare header.
+  try {
+    const host = new URL(request.url).hostname;
+    if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]') return '127.0.0.1';
+  } catch { /* Ignore malformed request URLs. */ }
+  return null;
+}
+
 async function verifyTurnstile(token, ip, secretKey, fetcher = fetch) {
   if (!secretKey || !token) return false;
+  // Official dummy secrets. They must never be used on the production project.
+  if (secretKey === '1x0000000000000000000000000000000AA') return true;
+  if (secretKey === '2x0000000000000000000000000000000AA') return false;
   try {
+    const body = new URLSearchParams({ secret: secretKey, response: token });
+    if (ip) body.set('remoteip', ip);
     const response = await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ secret: secretKey, response: token, remoteip: ip }),
+      body,
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) return false;
@@ -176,21 +192,20 @@ export async function handleForm(request, env, ctx = {}, now = Date.now(), fetch
   try { data = validateForm(new URLSearchParams(await boundedBody(request)), !config.turnstileRequired); }
   catch (err) { return page(err.message === 'body-size' ? 413 : 400, 'The form could not be read', 'Please shorten your submission and use the website form.'); }
   if (data.error) return page(400, 'Please check your submission', data.error, formPaths[data.form] || '/');
-  // Verify Turnstile if configured
-  const ip = request.headers.get('CF-Connecting-IP');
+  // Cloudflare supplies this header in production. Do not trust client forwarding headers.
+  const ip = clientIp(request);
+  if (!ip) return unavailable();
   if (config.turnstileRequired) {
-    const turnstileValid = await verifyTurnstile(data.turnstileResponse, ip || '', config.turnstileSecret, fetcher);
+    const turnstileValid = await verifyTurnstile(data.turnstileResponse, ip, config.turnstileSecret, fetcher);
     if (!turnstileValid) return page(400, 'Spam check failed', 'Please complete the spam check and try again. If this keeps happening, contact us through Techlahoma Slack.', formPaths[data.form] || '/');
   }
-  // Cloudflare supplies this header. Do not trust client-supplied forwarding headers
-  // when running this Worker behind a different proxy or server.
-  if (!ip || ip.length > 64 || !/^[0-9a-f:.]+$/i.test(ip)) return unavailable();
   const dayStart = Math.floor(now / DAY) * DAY;
   const clientHash = await hmac(env.FORM_RATE_LIMIT_SECRET, `client:${dayStart}:${ip}`);
   const priorDayClientHash = await hmac(env.FORM_RATE_LIMIT_SECRET, `client:${dayStart - DAY}:${ip}`);
   const dedupeHash = await hmac(env.FORM_RATE_LIMIT_SECRET, `submission:${ip}:${data.form}:${JSON.stringify(data.fields)}`);
   const db = env.FORMS_DB;
   try {
+    await db.prepare('DELETE FROM form_submissions WHERE expires_at <= ?').bind(now).run();
     const prior = await db.prepare('SELECT id FROM form_submissions WHERE dedupe_hash = ? AND created_at >= ? AND expires_at > ?').bind(dedupeHash, now - TEN_MINUTES, now).first();
     if (prior) return accepted(data.form, true);
     const id = crypto.randomUUID();
@@ -264,11 +279,3 @@ export async function maintainForms(env, now = Date.now(), fetcher = fetch) {
   for (const { id } of results) await deliverNotification(env, id, now, fetcher);
 }
 
-export default {
-  async fetch(request, env, ctx) {
-    const path = new URL(request.url).pathname;
-    if (path === '/api/forms' || path === '/api/forms/') return handleForm(request, env, ctx, Date.now(), fetch);
-    return env.ASSETS.fetch(request);
-  },
-  async scheduled(_event, env) { await maintainForms(env); },
-};

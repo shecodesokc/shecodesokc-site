@@ -1,11 +1,11 @@
 {
-  // Production configuration for shecodesokc-review Pages project.
-  // Before deploying: create the D1 database and update database_id below.
-  // See DEPLOY.md for the complete setup procedure.
+  // Pages project shecodesokc-review (account 654112d81f87fe7574bf151b1e730ddc).
+  // Replace database_id with the id from `wrangler d1 create` before deploying.
+  // The all-zero id is a local placeholder. Do not deploy it.
+  // Secrets are not stored here. See DEPLOY.md.
   "name": "shecodesokc-review",
   "compatibility_date": "2026-10-29",
-  "workers_dev": false,
-  "main": "worker/forms.mjs",
+  "pages_build_output_dir": "./dist",
   "vars": {
     "FORMS_ENABLED": "true",
     "FORM_ALLOWED_ORIGINS": "https://shecodesokc.com,https://shecodesokc-review.pages.dev",
@@ -16,22 +16,8 @@
     {
       "binding": "FORMS_DB",
       "database_name": "shecodesokc-forms",
-      "database_id": "REPLACE_WITH_DATABASE_ID",
+      "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "worker/migrations"
     }
-  ],
-  "triggers": { "crons": ["*/10 * * * *"] },
-  "assets": {
-    "directory": "./dist",
-    "binding": "ASSETS",
-    "html_handling": "drop-trailing-slash",
-    "run_worker_first": ["/api/forms", "/api/forms/"]
-  }
-  // Required secrets (set via wrangler secret put or Cloudflare dashboard):
-  // - FORM_RATE_LIMIT_SECRET: at least 32 random characters
-  // - TURNSTILE_SECRET_KEY: from Cloudflare Turnstile dashboard
-  // 
-  // Optional secrets for webhook notifications:
-  // - FORM_NOTIFICATION_URL: HTTPS webhook endpoint
-  // - FORM_NOTIFICATION_TOKEN: at least 32 random characters
+  ]
 }

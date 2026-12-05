@@ -1,8 +1,8 @@
 # shecodesokc.org
 
-The SheCodesOKC website. Static site built with [Astro](https://astro.build), prepared for Cloudflare Workers Static Assets, with Supabase for the "looking for work" profiles. No CMS or WordPress.
+The SheCodesOKC website. Static site built with [Astro](https://astro.build) and Cloudflare Pages Functions. Forms and member accounts are stored in D1. No CMS or WordPress.
 
-**Migration status:** source implementation, not a verified deployment. The four native HTML forms now have a D1-backed Cloudflare Worker, but real database/notification setup is not configured and forms stay disabled by default. Profiles need verified Supabase and production email configuration. Do not change production DNS yet. See [DEPLOY.md](DEPLOY.md) and [form setup](docs/forms-setup.md) for launch gates.
+**Launch status:** the code is ready, but the live Pages project still needs the D1 database, secrets, and a deploy. Those steps are in [DEPLOY.md](DEPLOY.md). This repository cannot do them by itself. The domain already points at Pages project `shecodesokc-review`.
 
 ## What's on the site
 
@@ -12,15 +12,15 @@ The SheCodesOKC website. Static site built with [Astro](https://astro.build), pr
 | `/events` | Our upcoming and past events, plus upcoming events from other Techlahoma groups | Meetup iCal feeds, pulled at build time |
 | `/speakers` | Past talks with video/slide links, and a "give a talk" call to action | `src/content/speakers/*.md` |
 | `/members` | SheCodesOKC members who were named Techlahoma Member of the Month | `src/content/members/*.md` |
-| `/work` | Public list of members looking for work | Supabase table `work_profiles` |
-| `/work/me` | Sign in with an email link, then add, edit, hide, or delete your own profile | Supabase auth + table |
-| `/ask` | Questions, talk pitches, sponsor inquiries. One form. | Private D1 form storage once configured; disabled by default |
+| `/work` | Public list of members looking for work | D1 table `work_profiles` via `/api/profiles` |
+| `/work/me` | Create an account or sign in with email and password, then add, edit, hide, or delete your own profile | D1 `users` and `sessions` |
+| `/ask` | Questions, talk pitches, sponsor inquiries. One form. | Private D1 form storage |
 | `/jobs` | Open roles, plus a form for companies to post one | `src/content/jobs/*.md`; D1 submissions require organizer review |
 | `/sponsor` | Sponsor tiers and what each gets | Edit the `tiers` list at the top of `src/pages/sponsor.astro` |
 | `/volunteer` | Volunteer roles and a sign-up form | Edit `roles` in `src/pages/volunteer.astro`; private D1 submissions once configured |
 | Footer | Newsletter request | Explicit consent stored for review; mailing-list enrollment is separate |
 
-The four forms are `ask`, `job`, `volunteer`, and `newsletter`. They POST to `/api/forms` without JavaScript. The Worker validates and stores requests before acknowledging them, with bounded quotas and optional metadata-only webhook notifications. Choose the database owner, review method, retention, and newsletter provider before configuration. Both runtime and public build-time switches are off until setup is verified. A saved receipt confirms storage, not email delivery or newsletter enrollment. See [form setup and limitations](docs/forms-setup.md). Export existing Netlify submissions before retiring that service.
+The four forms are `ask`, `job`, `volunteer`, and `newsletter`. They POST to `/api/forms` without JavaScript. The Function validates and stores requests before acknowledging them, with a honeypot, bounded quotas, optional Turnstile, and optional metadata-only webhook notifications. A saved receipt confirms storage, not email delivery or newsletter enrollment. Accounts are email and password, not magic links. Organizers listed in `ADMIN_EMAILS` review submissions at `/admin`. See [DEPLOY.md](DEPLOY.md).
 
 `docs/organizer-runbook.md` is a month-by-month checklist for whoever runs the group next.
 
@@ -28,23 +28,15 @@ The four forms are `ask`, `job`, `volunteer`, and `newsletter`. They POST to `/a
 
 Read [DEPLOY.md](DEPLOY.md) before installing, running code, publishing, or changing infrastructure. Source preparation does not authorize these actions. Use the existing repository and service accounts when available; do not replace them or create new accounts blindly.
 
-### Cloudflare static preview
+### Cloudflare Pages
 
-`wrangler.jsonc` serves static `dist/` assets plus `worker/forms.mjs`, using the provisional `shecodesokc-preview` name. It includes no real D1 database ID, credentials, notification endpoint or production routes. Cloudflare's static Astro deployment needs no Astro adapter. Verify the name is unused or belongs to this project before authorized publication. A `workers.dev` preview is public, not private.
+`wrangler.jsonc` targets the existing Pages project `shecodesokc-review`. Follow [DEPLOY.md](DEPLOY.md) before creating D1, setting secrets, or deploying. The workflow builds on pushes to `main`, daily at 11:17 UTC, and manually. Deployment stays off until `CLOUDFLARE_PREVIEW_DEPLOY_ENABLED` is exactly `true`, and it still does not create the database or set secrets.
 
-The workflow tests and builds on pushes to `main`, daily at 11:17 UTC, and manually. It reads Node 24 from `.nvmrc`. Cloudflare deployment is disabled by default. After publication is authorized and prerequisites are reviewed, configure scoped `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` GitHub Actions secrets, then set `CLOUDFLARE_PREVIEW_DEPLOY_ENABLED` to exactly `true`. This enables subsequent push, daily and manual deployment. Form activation has separate settings in [form setup](docs/forms-setup.md). No workflow step provisions D1, applies migrations or changes DNS.
-
-### Supabase profiles
-
-Keep the existing Supabase project and data. The static frontend needs `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_ANON_KEY` during the build, supplied through GitHub Actions secrets or a local ignored `.env`. No service-role key belongs in this site. Missing values intentionally show an unconfigured notice. Runtime-only Cloudflare variables cannot update an already-built bundle.
-
-Review and verify the `work_profiles` schema and row-level security in `supabase/`. Add the actual preview origin's `/work/me` URL to the auth redirect allowlist; retain exact `https://shecodesokc.org/work/me` for production. Owners must be able to manage only their own profile, and hidden profiles must not be publicly readable.
-
-Public magic-link sign-in requires custom SMTP or an email hook. Supabase's built-in sender only sends to project-team addresses and currently permits two emails/hour; it is not a production mail service. Verify delivery to an authorized non-team address and the full login/profile flow before launch. Do not disable confirmation to bypass delivery restrictions. [Supabase SMTP requirements](https://supabase.com/docs/guides/auth/auth-smtp).
+Member accounts and form submissions both use D1. Supabase keys are not required. Missing runtime secrets make the account API show a not-switched-on notice instead of throwing during the static build.
 
 ### Production cutover
 
-Build and browser checks, all four form deliveries/export, profile permissions, real magic-link delivery, and a scheduled refresh must be verified before production cutover. Keep the old host for rollback. Changing the Cloudflare zone/nameservers or custom domains requires explicit authorization and preservation of all existing DNS, including mail records. The checked-in configuration deliberately does not attach `shecodesokc.org`.
+Build and browser checks, all four form deliveries, profile create/edit/hide/delete, and sign-in must be verified on the Pages project before calling the launch done. DNS already points at `shecodesokc-review`. Do not change nameservers or mail records as part of this work. The remaining setup is the D1 database, secrets, and deploy in [DEPLOY.md](DEPLOY.md).
 
 ## Editing content
 

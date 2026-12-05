@@ -1,11 +1,12 @@
-# Builds on push, daily, and manually. Cloudflare preview deployment is opt-in.
-# This workflow does NOT configure forms, Supabase, a custom domain, or DNS.
+# Builds on push, daily, and manually. Cloudflare Pages deployment is opt-in.
+# This workflow does NOT create D1, apply migrations, set secrets, or change DNS.
+# Replace wrangler.jsonc database_id before enabling deployment. See DEPLOY.md.
 #
 # Repository secrets needed:
 #   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
-# Optional profile build secrets:
-#   PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY
-# After deployment is authorized and DEPLOY.md prerequisites are checked, set:
+# Optional build variable:
+#   PUBLIC_TURNSTILE_SITE_KEY
+# After DEPLOY.md steps 1 to 5 are done, set:
 #   Repository variable CLOUDFLARE_PREVIEW_DEPLOY_ENABLED = true
 name: Build and optional Cloudflare preview
 
@@ -37,13 +38,12 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
-          PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}
           PUBLIC_FORMS_ENABLED: ${{ vars.PUBLIC_FORMS_ENABLED }}
-      - name: Deploy public Cloudflare preview
+          PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.PUBLIC_TURNSTILE_SITE_KEY }}
+      - name: Deploy Cloudflare Pages project shecodesokc-review
         if: ${{ vars.CLOUDFLARE_PREVIEW_DEPLOY_ENABLED == 'true' }}
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy --config wrangler.jsonc
+          command: pages deploy dist --project-name shecodesokc-review --commit-dirty=true

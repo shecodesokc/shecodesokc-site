@@ -1,39 +1,56 @@
 ---
 import Base from '../../layouts/Base.astro';
 ---
-<Base title="My work profile" description="Add, edit, or remove your SheCodesOKC looking-for-work profile.">
+<Base title="My work profile" description="Create an account, then add, edit, or remove your SheCodesOKC looking-for-work profile.">
   <section class="section" style="padding-bottom: 24px">
     <div class="wrap">
       <h1>My work profile</h1>
-      <p class="lede">Sign in with your email, no password needed. Your profile is yours: edit it anytime, hide it, or delete it for good.</p>
+      <p class="lede">Create an account with your email and a password, or sign in if you already have one. Your profile is yours: edit it, hide it, or delete it.</p>
     </div>
   </section>
 
   <section class="section" style="padding-top: 24px">
-    <div class="wrap">
-      <!-- State 0: not configured -->
-      <div id="not-configured" class="notice hidden">Profiles aren't switched on yet. An organizer needs to add the Supabase keys (see the README).</div>
+    <div class="wrap account-forms">
+      <div id="account-unavailable" class="notice hidden">Accounts aren't switched on yet. An organizer needs to finish the Cloudflare setup in DEPLOY.md.</div>
 
-      <!-- State 1: sign in -->
-      <form id="signin" class="form hidden">
+      <form id="signup" class="form" method="POST" action="/api/auth/signup">
+        <h2>Create an account</h2>
+        <div class="field">
+          <label for="signup-email">Email</label>
+          <input id="signup-email" name="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" />
+        </div>
+        <div class="field">
+          <label for="signup-password">Password</label>
+          <input id="signup-password" name="password" type="password" required minlength="10" maxlength="200" autocomplete="new-password" />
+          <span class="hint">At least 10 characters. Use a password you do not use on another site.</span>
+        </div>
+        <div><button class="btn btn-ink" type="submit" id="signup-submit">Create account</button></div>
+        <div id="signup-status" class="notice hidden" role="status"></div>
+      </form>
+
+      <form id="signin" class="form" method="POST" action="/api/auth/signin">
+        <h2>Sign in</h2>
         <div class="field">
           <label for="signin-email">Email</label>
-          <input id="signin-email" type="email" required autocomplete="email" placeholder="you@example.com" />
-          <span class="hint">We'll email you a sign-in link. Use the same email next time to get back to your profile.</span>
+          <input id="signin-email" name="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" />
         </div>
-        <div><button class="btn btn-ink" type="submit" id="signin-submit">Email me a sign-in link</button></div>
+        <div class="field">
+          <label for="signin-password">Password</label>
+          <input id="signin-password" name="password" type="password" required minlength="10" maxlength="200" autocomplete="current-password" />
+        </div>
+        <div><button class="btn btn-ink" type="submit" id="signin-submit">Sign in</button></div>
         <div id="signin-status" class="notice hidden" role="status"></div>
       </form>
 
-      <!-- State 2: edit profile -->
-      <form id="profile" class="form hidden">
+      <form id="profile" class="form hidden" method="POST" action="/api/profiles/me">
         <div class="notice" style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center">
           <span>Signed in as <strong id="who"></strong></span>
-          <button class="btn btn-outline btn-small" type="button" id="signout">Sign out</button>
+          <span style="display:flex; gap:8px; flex-wrap:wrap">
+            <a id="admin-link" class="hidden" href="/admin">Review form submissions</a>
+            <button class="btn btn-outline btn-small" type="button" id="signout">Sign out</button>
+          </span>
         </div>
 
-        <fieldset id="profile-fields" disabled style="border:0; padding:0; margin:0; min-width:0; display:grid; gap:16px">
-        <legend class="sr-only">Your public work profile</legend>
         <div class="row">
           <div class="field">
             <label for="name">Name</label>
@@ -96,25 +113,169 @@ import Base from '../../layouts/Base.astro';
         </div>
 
         <div class="field check">
-          <input id="visible" name="visible" type="checkbox" checked />
+          <input id="visible" name="visible" type="checkbox" value="yes" checked />
           <label for="visible">Show my profile on the public list</label>
         </div>
 
         <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center">
           <button class="btn btn-pink" type="submit" id="save">Save profile</button>
-          <button class="btn btn-outline" type="button" id="delete">Delete my profile</button>
+          <button class="btn btn-outline hidden" type="button" id="delete">Delete my profile</button>
         </div>
-        </fieldset>
         <div id="profile-status" class="notice hidden" role="status"></div>
-        <div><button id="retry-profile" class="btn btn-outline hidden" type="button">Try loading again</button></div>
       </form>
     </div>
   </section>
 
-  <script>
-    import { supabase } from '../../lib/supabase';
-    import { initProfileEditor } from '../../lib/profile-editor';
+  <style>
+    .account-forms { display: grid; gap: 36px; }
+  </style>
 
-    initProfileEditor({ client: supabase });
+  <script>
+    const fields = ['name', 'headline', 'looking_for', 'skills', 'location', 'work_style', 'contact_email', 'linkedin', 'github', 'website'];
+    const $ = (id) => document.getElementById(id);
+    const show = (id) => $(id).classList.remove('hidden');
+    const hide = (id) => $(id).classList.add('hidden');
+    const status = (id, message, kind = '') => {
+      const element = $(id);
+      element.textContent = message;
+      element.classList.remove('hidden', 'ok', 'error');
+      if (kind) element.classList.add(kind);
+    };
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, { credentials: 'same-origin', ...options });
+      const data = await response.json().catch(() => ({}));
+      return { response, data };
+    }
+
+    function fillProfile(profile) {
+      for (const field of fields) {
+        $(field).value = profile?.[field] || (field === 'work_style' ? 'any' : '');
+      }
+      $('visible').checked = profile ? Boolean(profile.visible) : true;
+      if (profile) show('delete');
+      else hide('delete');
+    }
+
+    async function showSession(data) {
+      hide('account-unavailable');
+      hide('signup');
+      hide('signin');
+      show('profile');
+      $('who').textContent = data.user.email;
+      if (data.admin) show('admin-link');
+      else hide('admin-link');
+      const loaded = await api('/api/profiles/me');
+      if (!loaded.response.ok) {
+        status('profile-status', loaded.data.error || "Couldn't load your profile. Try again before making changes.", 'error');
+        return;
+      }
+      fillProfile(loaded.data.profile);
+      $('profile-status').classList.add('hidden');
+    }
+
+    async function refresh() {
+      const { response, data } = await api('/api/auth/session');
+      if (response.status === 503) {
+        show('account-unavailable');
+        hide('signup');
+        hide('signin');
+        hide('profile');
+        return;
+      }
+      if (!response.ok || !data.user) {
+        hide('account-unavailable');
+        hide('profile');
+        show('signup');
+        show('signin');
+        return;
+      }
+      await showSession(data);
+    }
+
+    function bindAuth(formId, statusId, buttonId) {
+      $(formId).addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = $(buttonId);
+        button.disabled = true;
+        status(statusId, '');
+        $(statusId).classList.add('hidden');
+        try {
+          const { response, data } = await api($(formId).action, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ email: $(`${formId}-email`).value, password: $(`${formId}-password`).value }),
+          });
+          if (!response.ok) {
+            status(statusId, data.error || "Couldn't complete that request. Please try again.", 'error');
+            return;
+          }
+          await refresh();
+        } catch {
+          status(statusId, "Couldn't reach the account service. Please try again.", 'error');
+        } finally {
+          button.disabled = false;
+        }
+      });
+    }
+    bindAuth('signup', 'signup-status', 'signup-submit');
+    bindAuth('signin', 'signin-status', 'signin-submit');
+
+    $('signout').addEventListener('click', async () => {
+      $('signout').disabled = true;
+      try {
+        await api('/api/auth/signout', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: '{}' });
+        fillProfile(null);
+        await refresh();
+      } catch {
+        status('profile-status', "Couldn't sign out. Please try again.", 'error');
+      } finally {
+        $('signout').disabled = false;
+      }
+    });
+
+    $('profile').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const body = { visible: $('visible').checked };
+      for (const field of fields) body[field] = $(field).value;
+      $('save').disabled = true;
+      try {
+        const { response, data } = await api('/api/profiles/me', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (!response.ok) {
+          status('profile-status', data.error || "Couldn't save your profile. Please try again.", 'error');
+          return;
+        }
+        status('profile-status', data.message || 'Saved.', 'ok');
+        show('delete');
+      } catch {
+        status('profile-status', "Couldn't save your profile. Please try again.", 'error');
+      } finally {
+        $('save').disabled = false;
+      }
+    });
+
+    $('delete').addEventListener('click', async () => {
+      if (!window.confirm('Delete your profile? This removes it completely.')) return;
+      $('delete').disabled = true;
+      try {
+        const { response, data } = await api('/api/profiles/me', { method: 'DELETE', headers: { Accept: 'application/json' } });
+        if (!response.ok) {
+          status('profile-status', data.error || "Couldn't delete your profile. Please try again.", 'error');
+          return;
+        }
+        fillProfile(null);
+        status('profile-status', 'Deleted. You can add a new profile any time.', 'ok');
+      } catch {
+        status('profile-status', "Couldn't delete your profile. Please try again.", 'error');
+      } finally {
+        $('delete').disabled = false;
+      }
+    });
+
+    refresh();
   </script>
 </Base>

@@ -1,256 +1,205 @@
-# Deploy shecodesokc.com on Cloudflare
+# Deploy shecodesokc.com on Cloudflare Pages
 
-This document covers deploying the SheCodesOKC website to the Cloudflare Pages project `shecodesokc-review` in account `654112d81f87fe7574bf151b1e730ddc`.
+The live site is the Pages project **shecodesokc-review** in account **654112d81f87fe7574bf151b1e730ddc**.
 
-## Current status
-
-The site is live at:
 - Production: https://shecodesokc.com
-- Preview: https://shecodesokc-review.pages.dev
+- Pages hostname: https://shecodesokc-review.pages.dev
 
-## Prerequisites
+This repository does not deploy itself. An organizer with access to that account has to run the steps below. Do them in order. Deploying the code before the database and secrets exist turns the forms on in the browser, then the server answers that it could not save anything.
 
-### Required access
+## What runs where
 
-1. **Cloudflare account access** to account ID `654112d81f87fe7574bf151b1e730ddc` with permissions:
-   - Workers & Pages: Edit
-   - D1: Edit
-   - Turnstile: Edit (for creating/managing widgets)
-   
-2. **GitHub repository access** with permissions to:
-   - Push to `main` branch
-   - Manage repository secrets and variables
+- Astro builds static pages into `dist/`.
+- `functions/` is the Pages Functions API. It stores form submissions, accounts, sessions, and work profiles in one private D1 database.
+- Public forms are ask, job, volunteer, and newsletter. They POST to `/api/forms` without JavaScript.
+- Accounts use email and a password. Passwords are hashed with PBKDF2-SHA-256 (20,000 iterations) after an HMAC pepper, so a database copy is not enough to crack them. The iteration count stays inside a small Worker CPU budget. Sessions are random tokens in an HttpOnly, SameSite=Lax cookie. Only the SHA-256 hash of the token is stored. The cookie is marked Secure on HTTPS.
+- Password sign-in is used instead of email magic links because magic links need a working mail provider. Cloudflare Email Service still needs a verified sending domain, and mail to arbitrary recipients needs the Workers Paid plan. This site can create accounts, sign in, and sign out with no mail vendor.
+- Organizers whose email is listed in `ADMIN_EMAILS` can open `/admin` after they sign in. That page lists stored submissions. The same rows can be read with the SQL in [docs/organizer-queries.md](docs/organizer-queries.md).
+- Spam controls on every public form: a hidden honeypot field, per-IP and daily D1 rate limits, and Cloudflare Turnstile when `TURNSTILE_SECRET_KEY` is set. Turnstile needs JavaScript. Leave the secret unset if no-JavaScript submissions must still succeed. The honeypot and rate limits stay on either way.
+- There is no analytics and no access log of visitor personal data. The Worker does not log emails, messages, passwords, or IP addresses. Rate limits store an HMAC of the IP, not the IP itself.
+- Old form rows are deleted when a later form, account, or admin request runs, using `FORM_RETENTION_DAYS` (30 by default, allowed range 1 to 90). Expired sessions and old sign-in attempts are deleted the same way.
 
-3. **Supabase project access** for the member profiles feature
+The current live HTML still contains an injected banner, "Design preview. Forms and account features are disabled.", and it disables the form controls. That markup is not in this source. Publishing this build replaces those files. If the banner is still there after a successful Pages deploy, delete any zone Snippet or extra Worker route that injects it. This source has no banner and does not set `data-preview-disabled`.
 
-### Required API token permissions
+Supabase is not used by the pages anymore. `supabase/` is leftover reference SQL. Do not create a Supabase project for this launch.
 
-Create a scoped Cloudflare API token from the official **Edit Cloudflare Workers** template with:
-- Account: `654112d81f87fe7574bf151b1e730ddc` only
-- Zone: None (no DNS changes through this token)
-- Permissions:
-  - Account > Workers Scripts: Edit
-  - Account > Workers Routes: Edit  
-  - Account > D1: Edit
+## API token permissions
 
-## Step 1: Create the D1 database
+Create a custom token at https://dash.cloudflare.com/profile/api-tokens for account `654112d81f87fe7574bf151b1e730ddc` only. Do not use the global API key. Do not grant DNS edit. The "Edit Cloudflare Workers" template is the wrong scope for this Pages project.
 
-```bash
-# Create the forms database
-npx wrangler d1 create shecodesokc-forms
+| Permission | Why |
+| --- | --- |
+| Account / Cloudflare Pages / Edit | Deploy `shecodesokc-review`, set Pages secrets, attach the D1 binding |
+| Account / D1 / Edit | Create `shecodesokc-forms` and apply migrations |
+| Account / Turnstile / Edit | Create the widget. Skip this permission if you create the widget while signed into the dashboard instead |
 
-# Note the database_id from the output and update wrangler.jsonc
+User / Memberships / Read is only needed if Wrangler has to discover the account id. You already have the account id, so you can leave it off and pass `--account-id` or `CLOUDFLARE_ACCOUNT_ID`.
+
+## 1. Create the D1 database
+
+```sh
+npx wrangler d1 create shecodesokc-forms --account-id 654112d81f87fe7574bf151b1e730ddc
 ```
 
-Update `wrangler.jsonc` with the actual database ID:
+Copy the `database_id` from the output into `wrangler.jsonc`, replacing `00000000-0000-0000-0000-000000000000`. The binding name must stay `FORMS_DB`. The database name must stay `shecodesokc-forms`.
 
-```jsonc
-"d1_databases": [
-  {
-    "binding": "FORMS_DB",
-    "database_name": "shecodesokc-forms",
-    "database_id": "YOUR_ACTUAL_DATABASE_ID",  // Replace this
-    "migrations_dir": "worker/migrations"
-  }
-]
+## 2. Apply migrations
+
+Migrations live in `worker/migrations/`:
+
+- `0001_forms.sql` creates `form_submissions`
+- `0002_accounts.sql` creates `users`, `sessions`, `work_profiles`, and `auth_attempts`
+
+```sh
+npx wrangler d1 migrations apply shecodesokc-forms --remote --account-id 654112d81f87fe7574bf151b1e730ddc
 ```
 
-## Step 2: Apply D1 migrations
+Check the tables:
 
-```bash
-# Apply the forms table migration
-npx wrangler d1 migrations apply shecodesokc-forms --remote
+```sh
+npx wrangler d1 execute shecodesokc-forms --remote --account-id 654112d81f87fe7574bf151b1e730ddc --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
 ```
 
-Verify the migration succeeded:
+Expected tables: `auth_attempts`, `form_submissions`, `sessions`, `users`, `work_profiles`.
 
-```bash
-npx wrangler d1 execute shecodesokc-forms --remote --command "SELECT name FROM sqlite_master WHERE type='table'"
-```
+## 3. Create the Turnstile widget
 
-Expected output: `form_submissions`
+In the dashboard: Turnstile, Add widget.
 
-## Step 3: Create Cloudflare Turnstile widget
+- Widget name: `shecodesokc`
+- Hostnames: `shecodesokc.com` and `shecodesokc-review.pages.dev`
+- Mode: Managed
 
-1. Go to [dash.cloudflare.com](https://dash.cloudflare.com) > Account > Turnstile
-2. Click "Add site"
-3. Configure:
-   - Site name: `shecodesokc`
-   - Domains: `shecodesokc.com`, `shecodesokc-review.pages.dev`
-   - Widget mode: Managed (recommended) or Invisible
-4. Copy the **Site Key** (public) and **Secret Key** (private)
+Keep the secret key for the next step. The site key is public. Put it in the GitHub Actions variable `PUBLIC_TURNSTILE_SITE_KEY` and rebuild. The static pages only include the widget when that variable is present at build time.
 
-## Step 4: Set Worker secrets
+You can skip Turnstile and rely on the honeypot plus rate limits. Do that by leaving `TURNSTILE_SECRET_KEY` and `PUBLIC_TURNSTILE_SITE_KEY` unset. Do not put Cloudflare's dummy testing secrets on the live project. The dummy pass secret `1x0000000000000000000000000000000AA` accepts every token.
 
-```bash
-# Generate a secure rate limit secret (at least 32 characters)
+## 4. Set Pages secrets
+
+Generate two different values, each at least 32 characters:
+
+```sh
 openssl rand -base64 32
-
-# Set the secrets
-npx wrangler secret put FORM_RATE_LIMIT_SECRET
-# Paste your generated secret
-
-npx wrangler secret put TURNSTILE_SECRET_KEY
-# Paste the Turnstile secret key from Step 3
 ```
 
-## Step 5: Configure GitHub repository
+From the repository root, with the real `database_id` already saved in `wrangler.jsonc`:
 
-### Repository secrets (Settings > Secrets and variables > Actions > Secrets)
-
-| Name | Value |
-|------|-------|
-| `CLOUDFLARE_ACCOUNT_ID` | `654112d81f87fe7574bf151b1e730ddc` |
-| `CLOUDFLARE_API_TOKEN` | Your scoped API token |
-| `PUBLIC_SUPABASE_URL` | Your Supabase project URL |
-| `PUBLIC_SUPABASE_ANON_KEY` | Your Supabase anon key (public) |
-
-### Repository variables (Settings > Secrets and variables > Actions > Variables)
-
-| Name | Value |
-|------|-------|
-| `CLOUDFLARE_PREVIEW_DEPLOY_ENABLED` | `true` |
-| `PUBLIC_FORMS_ENABLED` | `true` (or omit, enabled by default) |
-| `PUBLIC_TURNSTILE_SITE_KEY` | Your Turnstile site key from Step 3 |
-
-## Step 6: Configure Supabase
-
-### Database schema
-
-Run the schema in Supabase SQL Editor (if not already done):
-
-```sql
--- See supabase/schema.sql for the complete schema
+```sh
+printf '%s' 'the-first-generated-value' | npx wrangler pages secret put FORM_RATE_LIMIT_SECRET --project-name shecodesokc-review
+printf '%s' 'the-second-generated-value' | npx wrangler pages secret put AUTH_PEPPER --project-name shecodesokc-review
+printf '%s' 'organizer@example.com' | npx wrangler pages secret put ADMIN_EMAILS --project-name shecodesokc-review
 ```
 
-### Authentication settings
+`ADMIN_EMAILS` is a comma-separated list of organizer account emails, lowercase is fine. Set it to the email addresses that should open `/admin`. Those people create a normal account with that same email.
 
-1. Go to your Supabase project > Authentication > URL Configuration
-2. Set Site URL: `https://shecodesokc.com`
-3. Add Redirect URLs:
-   - `https://shecodesokc.com/work/me`
-   - `https://shecodesokc-review.pages.dev/work/me`
+If you are using Turnstile:
 
-### Email configuration
+```sh
+printf '%s' 'the-turnstile-secret-key' | npx wrangler pages secret put TURNSTILE_SECRET_KEY --project-name shecodesokc-review
+```
 
-Supabase's default email sender only works for project team members. For production:
+Optional webhook notifications (metadata only, no message body) also need `FORM_NOTIFICATION_URL` and `FORM_NOTIFICATION_TOKEN`, and `FORM_NOTIFICATION_MODE` set to `webhook` in `wrangler.jsonc`. The default is `manual`, which means organizers read `/admin` or D1.
 
-1. Go to Authentication > Email Templates
-2. Configure custom SMTP (Settings > Auth > SMTP Settings) with your email provider
-3. Or set up a Supabase Auth Hook for email delivery
+Confirm the names:
 
-## Step 7: Deploy
+```sh
+npx wrangler pages secret list --project-name shecodesokc-review
+```
 
-### Option A: Deploy via GitHub Actions
+## 5. Attach the D1 binding to the Pages project
 
-Push to `main` and the workflow will automatically:
-1. Run tests
-2. Build the site
-3. Deploy to Cloudflare
+`wrangler pages deploy` uploads the `FORMS_DB` binding from `wrangler.jsonc` when `database_id` is the real id. You can also set it in the dashboard:
 
-### Option B: Deploy manually
+Workers & Pages, `shecodesokc-review`, Settings, Functions, D1 database bindings.
 
-```bash
-# Install dependencies
+- Variable name: `FORMS_DB`
+- Database: `shecodesokc-forms`
+
+Production and Preview should both use this database, or Preview should use a separate database you created on purpose. Do not point Preview at an unrelated existing database.
+
+Plaintext vars (`FORMS_ENABLED`, `FORM_ALLOWED_ORIGINS`, `FORM_NOTIFICATION_MODE`, `FORM_RETENTION_DAYS`) are also in `wrangler.jsonc` and are uploaded on deploy.
+
+## 6. Build and deploy
+
+```sh
 npm ci
-
-# Build the site
-PUBLIC_SUPABASE_URL=your_url \
-PUBLIC_SUPABASE_ANON_KEY=your_key \
-PUBLIC_TURNSTILE_SITE_KEY=your_site_key \
-npm run build
-
-# Deploy
-npx wrangler deploy --config wrangler.jsonc
+ASTRO_TELEMETRY_DISABLED=1 npm run build
+npx wrangler pages deploy dist --project-name shecodesokc-review --commit-dirty=true
 ```
 
-## Step 8: Remove the preview banner
+If the widget should appear, export `PUBLIC_TURNSTILE_SITE_KEY` before `npm run build`.
 
-If the site shows a "Design preview" banner, check for:
+The GitHub workflow `.github/workflows/deploy.yml` builds on push to `main` and deploys only when the repository variable `CLOUDFLARE_PREVIEW_DEPLOY_ENABLED` is exactly `true`. It deploys this same Pages project. It does not create the database or set secrets. Replace `database_id` before that variable is turned on.
 
-1. **Cloudflare Access rule**: Go to Account > Zero Trust > Access > Applications and remove any preview-only access rules
-2. **Custom headers**: Check Workers & Pages > shecodesokc-review > Settings > Headers for any injected banner
-3. **Environment variables**: Ensure no `PREVIEW_MODE` or similar variable is set
+Repository secrets used by the workflow:
 
-## Step 9: Verify deployment
+| Name | Kind | Purpose |
+| --- | --- | --- |
+| `CLOUDFLARE_ACCOUNT_ID` | Secret | `654112d81f87fe7574bf151b1e730ddc` |
+| `CLOUDFLARE_API_TOKEN` | Secret | Token from the table above |
+| `CLOUDFLARE_PREVIEW_DEPLOY_ENABLED` | Variable | `true` only after steps 1 to 5 |
+| `PUBLIC_TURNSTILE_SITE_KEY` | Variable | Public Turnstile site key, optional |
+| `PUBLIC_FORMS_ENABLED` | Variable | Leave unset. Set `false` only to show disabled form buttons again |
 
-### Forms verification
+`PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_ANON_KEY` are no longer required.
 
-1. Submit each form type (ask, job, volunteer, newsletter)
-2. Check submissions arrive in D1:
-   ```bash
-   npx wrangler d1 execute shecodesokc-forms --remote --command "SELECT form_name, count(*) FROM form_submissions GROUP BY form_name"
-   ```
-3. Verify Turnstile challenges appear and work
+## 7. Check the live site
 
-### Profiles verification
+1. Open https://shecodesokc.com. The yellow "Design preview" banner should be gone, and the form buttons should be usable.
+2. Submit one ask, one job, one volunteer form, and the footer newsletter request. Each should say the submission was saved.
+3. Open `/admin` while signed in as an `ADMIN_EMAILS` account, or run a query from [docs/organizer-queries.md](docs/organizer-queries.md). Confirm the four rows exist, then delete those test rows.
+4. Create a personal account at `/work/me`, save a profile, confirm it appears on `/work`, hide it, confirm it disappears, then delete it.
+5. Sign out and sign in again.
+6. If Turnstile is configured, confirm the widget is visible and a submission without it is rejected.
 
-1. Go to `/work/me` and request a sign-in link
-2. Check email arrives (may need custom SMTP)
-3. Click link, verify redirect works
-4. Create, edit, hide, and delete a test profile
-5. Verify profile appears/disappears from `/work` list
+Delete disposable test profiles and submissions when you are done. Newsletter rows are opt-in requests, not an active mailing list.
 
-### Rate limiting verification
+## Local development
 
-Submit 6 forms quickly from the same IP; the 6th should be rate-limited (429 response).
-
-## Troubleshooting
-
-### Forms return 503 "unavailable"
-
-Check Worker configuration:
-```bash
-npx wrangler secret list
+```sh
+npm ci
+ASTRO_TELEMETRY_DISABLED=1 npx astro build
 ```
 
-Required secrets: `FORM_RATE_LIMIT_SECRET`, `TURNSTILE_SECRET_KEY`
+Create `.dev.vars` in the repository root (it is gitignored):
 
-### Turnstile fails to load
-
-1. Verify domain is added to Turnstile widget settings
-2. Check browser console for CSP errors
-3. Verify `PUBLIC_TURNSTILE_SITE_KEY` is set at build time
-
-### Sign-in emails not arriving
-
-1. Check Supabase Auth logs for delivery errors
-2. Configure custom SMTP in Supabase settings
-3. Verify redirect URL is in allowed list
-
-### D1 queries fail
-
-```bash
-# Check database exists
-npx wrangler d1 list
-
-# Check migrations applied
-npx wrangler d1 execute shecodesokc-forms --remote --command "SELECT name FROM sqlite_master WHERE type='table'"
+```
+FORM_RATE_LIMIT_SECRET=local-testing-secret-at-least-32-chars!!
+AUTH_PEPPER=local-auth-pepper-at-least-32-characters!!
+ADMIN_EMAILS=member@example.test
+FORM_ALLOWED_ORIGINS=http://localhost:8788,http://127.0.0.1:8788
 ```
 
-## Maintenance
+Apply the local database and start Pages:
 
-### View form submissions
-
-See [docs/organizer-queries.md](docs/organizer-queries.md) for SQL queries to review submissions.
-
-### Scheduled tasks
-
-The Worker runs a maintenance cron every 10 minutes to:
-- Delete expired submissions (older than `FORM_RETENTION_DAYS`)
-- Retry failed webhook notifications
-
-### Backup submissions
-
-Before changing retention or deleting data:
-```bash
-npx wrangler d1 execute shecodesokc-forms --remote --command "SELECT * FROM form_submissions" --json > backup-$(date +%Y%m%d).json
+```sh
+npx wrangler d1 migrations apply shecodesokc-forms --local
+npx wrangler pages dev dist --port 8788
 ```
 
-## Security notes
+`FORM_ALLOWED_ORIGINS` in `.dev.vars` overrides the production origins for that local process. Do not put the localhost origins in `wrangler.jsonc`.
 
-- Never commit API tokens, secret keys, or database credentials
-- The Supabase anon key is intentionally public; security relies on Row Level Security
-- Form submissions are retained for 30 days by default
-- IP addresses are hashed, not stored in plain text
-- Turnstile provides bot protection without tracking users
+To exercise Turnstile locally, use Cloudflare's testing site key `1x00000000000000000000AA` at build time and the matching pass secret only inside `.dev.vars`. Rebuild after setting the site key.
+
+## If something fails
+
+| What you see | What to check |
+| --- | --- |
+| Form says it is unavailable | `FORMS_ENABLED` is `true`, `FORMS_DB` is bound, `FORM_RATE_LIMIT_SECRET` is at least 32 characters, and `FORM_ALLOWED_ORIGINS` lists the exact origin |
+| Account page says accounts are not available | `AUTH_PEPPER` is at least 32 characters and migration `0002_accounts.sql` was applied |
+| Spam check failed | The Turnstile site key was present at build time, the secret matches that widget, and the hostnames include the site you are on |
+| `/admin` says organizers only | `ADMIN_EMAILS` contains the signed-in email |
+| Banner still shows after deploy | Confirm the deployment URL is this commit, then remove a zone Snippet or extra Worker that injects the banner |
+
+## Still to do before this is live
+
+Whoever has the Cloudflare account still needs to:
+
+1. Create the D1 database `shecodesokc-forms` and paste its id into `wrangler.jsonc`.
+2. Apply both migrations to that remote database.
+3. Set `FORM_RATE_LIMIT_SECRET`, `AUTH_PEPPER`, and `ADMIN_EMAILS` on Pages project `shecodesokc-review`.
+4. Optionally create a Turnstile widget, set `TURNSTILE_SECRET_KEY`, set `PUBLIC_TURNSTILE_SITE_KEY`, and rebuild.
+5. Deploy `dist/` plus `functions/` to `shecodesokc-review`.
+6. Submit one throwaway entry of each form, create one throwaway account, and delete that test data.
+
+No DNS change is required. The domain already points at the Pages project.

@@ -1,6 +1,8 @@
 # Organizer queries for form submissions
 
-Form submissions are stored in the D1 database `shecodesokc-forms`. Organizers can view and export submissions through the Cloudflare dashboard or using Wrangler.
+Form submissions are stored in the D1 database `shecodesokc-forms`. After you sign in with an email listed in the `ADMIN_EMAILS` secret, open `/admin` for a private HTML view of the latest 100 rows.
+
+You can also inspect the database through the Cloudflare dashboard or Wrangler. Do not publish exports.
 
 ## Access submissions in Cloudflare Dashboard
 

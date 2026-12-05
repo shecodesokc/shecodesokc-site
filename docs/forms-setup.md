@@ -4,7 +4,7 @@
 
 `worker/forms.mjs` accepts ordinary HTML POSTs at `/api/forms` and stores validated submissions in a dedicated private D1 database before returning a receipt. Astro pages remain static; no framework or SSR adapter was added. All four forms work without JavaScript when enabled.
 
-**Real services remain unconfigured and forms are disabled by default.** No database, binding, real credential, notification endpoint, outbound mail, external account, or production route was created. Unit tests use in-memory SQLite and mocked network, not a deployed D1 service or Cloudflare runtime.
+The form buttons are on unless `PUBLIC_FORMS_ENABLED=false` at build time. The Worker still refuses submissions until `FORMS_ENABLED=true`, the `FORMS_DB` binding, and `FORM_RATE_LIMIT_SECRET` are set. See [DEPLOY.md](../DEPLOY.md) for the Pages project `shecodesokc-review`. When `TURNSTILE_SECRET_KEY` is set, each submission must include a Turnstile token, which is checked with Cloudflare's siteverify API. Unit tests use in-memory SQLite and a mocked siteverify response. They do not prove the remote D1 database is configured.
 
 ## Owner decisions before activation
 
