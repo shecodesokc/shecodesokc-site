@@ -49,6 +49,7 @@ Migrations live in `worker/migrations/`:
 
 - `0001_forms.sql` creates `form_submissions`
 - `0002_accounts.sql` creates `users`, `sessions`, `work_profiles`, and `auth_attempts`
+- `0003_projects.sql` creates `project_submissions`
 
 ```sh
 npx wrangler d1 migrations apply shecodesokc-forms --remote --account-id 654112d81f87fe7574bf151b1e730ddc
@@ -60,7 +61,9 @@ Check the tables:
 npx wrangler d1 execute shecodesokc-forms --remote --account-id 654112d81f87fe7574bf151b1e730ddc --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
 ```
 
-Expected tables: `auth_attempts`, `form_submissions`, `sessions`, `users`, `work_profiles`.
+Expected tables: `auth_attempts`, `form_submissions`, `project_submissions`, `sessions`, `users`, `work_profiles`.
+
+`project_submissions` is not part of the 30-day form purge. A row stays `pending` until an organizer approves or rejects it at `/admin`. That review does not publish the project. The `email` column is for an organizer reply and is not shown on a public page. `image_url` is an https screenshot link. No R2 bucket is used, because file upload would need a new bucket, a binding, and upload scanning that this form does not have.
 
 ## 3. Create the Turnstile widget
 
@@ -146,8 +149,8 @@ Repository secrets used by the workflow:
 ## 7. Check the live site
 
 1. Open https://shecodesokc.com. The yellow "Design preview" banner should be gone, and the form buttons should be usable.
-2. Submit one ask, one job, one volunteer form, and the footer newsletter request. Each should say the submission was saved.
-3. Open `/admin` while signed in as an `ADMIN_EMAILS` account, or run a query from [docs/organizer-queries.md](docs/organizer-queries.md). Confirm the four rows exist, then delete those test rows.
+2. Submit one ask, one job, one volunteer form, the footer newsletter request, and one project at `/share`. Each should say the submission was saved. The project receipt says it is pending and not published.
+3. Open `/admin` while signed in as an `ADMIN_EMAILS` account, or run a query from [docs/organizer-queries.md](docs/organizer-queries.md). Confirm the rows exist. Approve or reject the project there. That does not post it. Then delete those test rows.
 4. Create a personal account at `/work/me`, save a profile, confirm it appears on `/work`, hide it, confirm it disappears, then delete it.
 5. Sign out and sign in again.
 6. If Turnstile is configured, confirm the widget is visible and a submission without it is rejected.
@@ -196,10 +199,10 @@ To exercise Turnstile locally, use Cloudflare's testing site key `1x000000000000
 Whoever has the Cloudflare account still needs to:
 
 1. Create the D1 database `shecodesokc-forms` and paste its id into `wrangler.jsonc`.
-2. Apply both migrations to that remote database.
+2. Apply all three migrations to that remote database. `0003_projects.sql` adds `project_submissions`.
 3. Set `FORM_RATE_LIMIT_SECRET`, `AUTH_PEPPER`, and `ADMIN_EMAILS` on Pages project `shecodesokc-review`.
 4. Optionally create a Turnstile widget, set `TURNSTILE_SECRET_KEY`, set `PUBLIC_TURNSTILE_SITE_KEY`, and rebuild.
 5. Deploy `dist/` plus `functions/` to `shecodesokc-review`.
-6. Submit one throwaway entry of each form, create one throwaway account, and delete that test data.
+6. Submit one throwaway entry of each form, including `/share`, create one throwaway account, and delete that test data. Approving the project in `/admin` does not publish it.
 
 No DNS change is required. The domain already points at the Pages project.

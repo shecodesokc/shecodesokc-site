@@ -1,3 +1,5 @@
+import { projectAdminHtml, reviewProject } from './projects.mjs';
+
 // Email + password accounts stored in D1.
 // Password auth avoids a mail provider: Cloudflare Email Service needs a verified
 // sending domain and, for arbitrary recipients, a paid plan. PBKDF2-SHA-256 with a
@@ -294,7 +296,7 @@ async function saveProfile(db, userId, row, now) {
     .bind(userId, row.name, row.headline, row.looking_for, row.skills, row.location, row.work_style, row.contact_email, row.linkedin, row.github, row.website, row.visible, now).run();
 }
 
-function adminPage(submissions) {
+function adminPage(submissions, projectsHtml) {
   const blocks = submissions.map((row) => {
     let fields = {};
     try { fields = JSON.parse(row.fields_json); } catch { fields = {}; }
@@ -302,14 +304,15 @@ function adminPage(submissions) {
     const when = escapeHtml(new Date(row.created_at).toISOString());
     return `<article><h2>${escapeHtml(row.form_name)}</h2><p>${when}</p><dl>${items || '<dd>No readable fields</dd>'}</dl></article>`;
   }).join('');
-  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Form submissions | SheCodesOKC</title><style>body{font:18px/1.5 system-ui,sans-serif;background:#fffaf7;color:#242033;max-width:52rem;margin:4vh auto;padding:1.5rem}a{color:#723255}article{border-top:1px solid #dedce2;padding:1rem 0}dt{font-weight:700}dd{margin:0 0 .6rem;white-space:pre-wrap}</style><main><h1>Form submissions</h1><p>Private organizer view. Rows are deleted after the retention window. Do not publish this page.</p>${blocks || '<p>No submissions are stored right now.</p>'}<p><a href="/">Back to the site</a></p></main></html>`, {
+  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Form submissions | SheCodesOKC</title><style>body{font:18px/1.5 system-ui,sans-serif;background:#fffaf7;color:#242033;max-width:52rem;margin:4vh auto;padding:1.5rem}a{color:#723255}article{border-top:1px solid #dedce2;padding:1rem 0}dt{font-weight:700}dd{margin:0 0 .6rem;white-space:pre-wrap}.review form{display:inline}</style><main><h1>Form submissions</h1><p>Private organizer view. Form rows are deleted after the retention window. Do not publish this page.</p>${projectsHtml}<h2>Other form submissions</h2>${blocks || '<p>No submissions are stored right now.</p>'}<p><a href="/">Back to the site</a></p></main></html>`, {
     status: 200,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store, private',
       'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer',
-      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      // same-origin, not no-referrer: no-referrer makes browsers send Origin: null and the review posts fail.
+      'Referrer-Policy': 'same-origin',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
       'X-Robots-Tag': 'noindex, nofollow',
     },
   });
@@ -347,11 +350,20 @@ export async function handleAccount(request, env, now = Date.now()) {
       if (!user) return html(401, 'Sign in required', 'Sign in with an organizer account, then open this page again.');
       if (!config.admins.includes(user.email)) return html(403, 'Organizers only', 'This page is for organizers.');
       const { results } = await db.prepare('SELECT form_name, fields_json, created_at FROM form_submissions ORDER BY created_at DESC LIMIT 100').all();
-      return adminPage(results || []);
+      let projectsHtml = '<p>Project review is unavailable until the latest database migration is applied.</p>';
+      try { projectsHtml = await projectAdminHtml(db); } catch { /* Migration 0003 is not on this database yet. */ }
+      return adminPage(results || [], projectsHtml);
     }
 
     if (!['POST', 'PUT', 'DELETE'].includes(request.method)) return fail(request, 405, 'Method not allowed', 'Use the form on the website.', { Allow: 'GET, POST, PUT, DELETE' });
     if (!sameOrigin(request)) return fail(request, 403, 'Please use the website', 'Open this website and try again from there.');
+
+    if (path === '/api/admin/projects' && request.method === 'POST') {
+      const reviewer = await currentUser(db, request, now);
+      if (!reviewer) return html(401, 'Sign in required', 'Sign in with an organizer account, then try again.');
+      if (!config.admins.includes(reviewer.email)) return html(403, 'Organizers only', 'This page is for organizers.');
+      return reviewProject(request, db, now);
+    }
 
     if (path === '/api/auth/signout' && request.method === 'POST') {
       const token = readCookie(request, 'sc_session');

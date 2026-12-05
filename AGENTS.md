@@ -21,7 +21,7 @@ Follow `DEPLOY.md` top to bottom. Source preparation is not deployment authoriza
 - `src/styles/global.css`: all styling. Color tokens at the top.
 - `src/lib/events.ts`: event helpers. `scripts/fetch-events.mjs`: the Meetup iCal fetcher.
 - `src/pages/work/*.astro`: looking-for-work profiles. The browser calls `/api/profiles` and `/api/auth/*`. `src/lib/supabase.ts` still holds the HTML escaping helpers. `supabase/` is unused reference SQL.
-- `worker/forms.mjs`, `worker/accounts.mjs`, `worker/app.mjs`, and `functions/`: form posts, password accounts, sessions, profiles, and the organizer page at `/admin`. `worker/migrations/` is the D1 schema. Setup is in `DEPLOY.md` and `docs/forms-setup.md`.
+- `worker/forms.mjs`, `worker/projects.mjs`, `worker/accounts.mjs`, `worker/app.mjs`, and `functions/`: form posts, private project submissions, password accounts, sessions, profiles, and the organizer page at `/admin`. `worker/migrations/` is the D1 schema. Setup is in `DEPLOY.md` and `docs/forms-setup.md`.
 - `wrangler.jsonc`: Pages project `shecodesokc-review`. Replace the placeholder D1 id before deploy. Secrets are not in the file.
 - `.github/workflows/deploy.yml`: builds on push and daily; deployment is disabled unless the explicit preview-deploy repository variable is enabled.
 

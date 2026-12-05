@@ -2,7 +2,9 @@
 
 ## Current status
 
-`worker/forms.mjs` accepts ordinary HTML POSTs at `/api/forms` and stores validated submissions in a dedicated private D1 database before returning a receipt. Astro pages remain static; no framework or SSR adapter was added. All four forms work without JavaScript when enabled.
+`worker/forms.mjs` accepts ordinary HTML POSTs at `/api/forms` and stores validated submissions in a dedicated private D1 database before returning a receipt. `worker/projects.mjs` does the same for `/share` at `/api/projects`, in `project_submissions`. Astro pages remain static; no framework or SSR adapter was added. The forms work without JavaScript when enabled. The description counter on `/share` is optional; the 280-character limit is also enforced in the browser with `maxlength` and again on the server.
+
+Project rows start as `pending`. Organizers approve or reject them at `/admin`. That does not post the project. The reply email is shown only on that organizer page. The optional screenshot is an https URL in `image_url`, not an uploaded file and not an R2 object. Project rows are kept out of the 30-day form purge so a pending review is not deleted.
 
 The form buttons are on unless `PUBLIC_FORMS_ENABLED=false` at build time. The Worker still refuses submissions until `FORMS_ENABLED=true`, the `FORMS_DB` binding, and `FORM_RATE_LIMIT_SECRET` are set. See [DEPLOY.md](../DEPLOY.md) for the Pages project `shecodesokc-review`. When `TURNSTILE_SECRET_KEY` is set, each submission must include a Turnstile token, which is checked with Cloudflare's siteverify API. Unit tests use in-memory SQLite and a mocked siteverify response. They do not prove the remote D1 database is configured.
 
@@ -60,7 +62,7 @@ Cloudflare's trusted `CF-Connecting-IP` is HMACed before storage. No raw IP is s
 
 The content fingerprint is a separate HMAC retained with its row. Rotating the secret resets counters/deduplication. Shared networks share limits. These controls count saved records, not invalid attempts; they do not prevent distributed abuse or request-cost abuse. Evaluate separately authorized edge/rate rules and operational alerts before launch. Mandatory JavaScript CAPTCHA is deliberately absent to preserve no-JS use.
 
-Do not run behind a different proxy that trusts client-supplied `CF-Connecting-IP`. There is no public read/export/admin endpoint. The Worker logs no fields, emails, IPs or tokens; review platform logging and least-privilege operator access too. Intended private access is not a claim of a completed security audit.
+Do not run behind a different proxy that trusts client-supplied `CF-Connecting-IP`. There is no public read API. Organizers review submissions at `/admin` after signing in with an `ADMIN_EMAILS` account. The Worker logs no fields, emails, IPs or tokens; review platform logging and least-privilege operator access too. Intended private access is not a claim of a completed security audit.
 
 ## Organizer review, export, and retention
 

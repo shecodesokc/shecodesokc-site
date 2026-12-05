@@ -18,9 +18,10 @@ The SheCodesOKC website. Static site built with [Astro](https://astro.build) and
 | `/jobs` | Open roles, plus a form for companies to post one | `src/content/jobs/*.md`; D1 submissions require organizer review |
 | `/sponsor` | Sponsor tiers and what each gets | Edit the `tiers` list at the top of `src/pages/sponsor.astro` |
 | `/volunteer` | Volunteer roles and a sign-up form | Edit `roles` in `src/pages/volunteer.astro`; private D1 submissions once configured |
+| `/share` | Share a project for organizer review. It stays pending and private until approved | D1 table `project_submissions` via `/api/projects` |
 | Footer | Newsletter request | Explicit consent stored for review; mailing-list enrollment is separate |
 
-The four forms are `ask`, `job`, `volunteer`, and `newsletter`. They POST to `/api/forms` without JavaScript. The Function validates and stores requests before acknowledging them, with a honeypot, bounded quotas, optional Turnstile, and optional metadata-only webhook notifications. A saved receipt confirms storage, not email delivery or newsletter enrollment. Accounts are email and password, not magic links. Organizers listed in `ADMIN_EMAILS` review submissions at `/admin`. See [DEPLOY.md](DEPLOY.md).
+The forms are `ask`, `job`, `volunteer`, `newsletter`, and the project form on `/share`. The first four POST to `/api/forms` without JavaScript. The project form POSTs to `/api/projects`. Each request is validated and stored before it is acknowledged, with a honeypot, bounded quotas, and optional Turnstile. A saved receipt confirms storage, not email delivery, newsletter enrollment, or publication. Project rows store a name, a reply email, a title, one https project link, a description of at most 280 characters, an optional screenshot link, an optional social handle, and consent. The reply email is shown only on the organizer page. Screenshot files are not uploaded. Accounts are email and password, not magic links. Organizers listed in `ADMIN_EMAILS` review submissions at `/admin`. Approving a project does not post it on the site or on social media. See [DEPLOY.md](DEPLOY.md).
 
 `docs/organizer-runbook.md` is a month-by-month checklist for whoever runs the group next.
 

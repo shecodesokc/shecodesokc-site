@@ -133,6 +133,31 @@ npx wrangler d1 execute shecodesokc-forms --command "SELECT * FROM form_submissi
 npx wrangler d1 execute shecodesokc-forms --command "SELECT * FROM form_submissions" --json > submissions.json
 ```
 
+## Project submissions
+
+`/share` stores rows in `project_submissions`, not in `form_submissions`. Status starts at `pending`. Approving or rejecting a row at `/admin` does not publish it.
+
+The `email` column is for an organizer reply. Do not put it on the website, in a social post, or in a public export. `image_url` is an https link to a screenshot. The form does not upload image files and does not use R2.
+
+These rows are not deleted by the 30-day form purge.
+
+```sql
+SELECT
+  id,
+  status,
+  name,
+  email,
+  title,
+  project_url,
+  description,
+  image_url,
+  social,
+  datetime(created_at / 1000, 'unixepoch') as submitted_at,
+  datetime(reviewed_at / 1000, 'unixepoch') as reviewed_at
+FROM project_submissions
+ORDER BY created_at DESC;
+```
+
 ## Privacy notes
 
 - Submissions are automatically deleted after 30 days (configurable via `FORM_RETENTION_DAYS`)

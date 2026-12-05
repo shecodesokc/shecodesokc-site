@@ -37,7 +37,7 @@ function unavailable() {
   return page(503, 'The form is unavailable', 'We could not confirm that your submission was saved. Please try again later or contact the organizers through Techlahoma Slack.', '/', { 'Retry-After': '300' });
 }
 
-function configuration(env) {
+export function configuration(env) {
   const retention = Number(env.FORM_RETENTION_DAYS);
   if (env.FORMS_ENABLED !== 'true' || !env.FORMS_DB?.prepare ||
       typeof env.FORM_RATE_LIMIT_SECRET !== 'string' || env.FORM_RATE_LIMIT_SECRET.length < 32 ||
@@ -69,7 +69,7 @@ function notificationConfig(env) {
   } catch { return null; }
 }
 
-function sameOrigin(request, allowed) {
+export function sameOrigin(request, allowed) {
   const origin = new URL(request.url).origin;
   if (!allowed.includes(origin)) return false;
   const fetchSite = request.headers.get('Sec-Fetch-Site');
@@ -80,7 +80,7 @@ function sameOrigin(request, allowed) {
   try { return new URL(request.headers.get('Referer')).origin === origin; } catch { return false; }
 }
 
-async function boundedBody(request) {
+export async function boundedBody(request) {
   const declared = request.headers.get('Content-Length');
   if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > MAX_BODY_BYTES)) throw new Error('body-size');
   if (!request.body) return '';
@@ -135,7 +135,7 @@ export function validateForm(params, skipTurnstile = false) {
   return { form, fields, turnstileResponse: params.get('cf-turnstile-response') || '' };
 }
 
-function clientIp(request) {
+export function clientIp(request) {
   const supplied = request.headers.get('CF-Connecting-IP');
   if (supplied && supplied.length <= 64 && /^[0-9a-f:.]+$/i.test(supplied)) return supplied;
   // wrangler pages dev does not always attach the Cloudflare header.
@@ -146,7 +146,7 @@ function clientIp(request) {
   return null;
 }
 
-async function verifyTurnstile(token, ip, secretKey, fetcher = fetch) {
+export async function verifyTurnstile(token, ip, secretKey, fetcher = fetch) {
   if (!secretKey || !token) return false;
   // Official dummy secrets. They must never be used on the production project.
   if (secretKey === '1x0000000000000000000000000000000AA') return true;
@@ -168,7 +168,7 @@ async function verifyTurnstile(token, ip, secretKey, fetcher = fetch) {
   }
 }
 
-async function hmac(secret, value) {
+export async function hmac(secret, value) {
   const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(value));
   return [...new Uint8Array(signature)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -268,7 +268,7 @@ export async function deliverNotification(env, id, now = Date.now(), fetcher = f
 
 export async function maintainForms(env, now = Date.now(), fetcher = fetch) {
   if (!env.FORMS_DB?.prepare) return;
-  // Purge only this dedicated form table. This never touches Supabase profiles.
+  // Purge only form_submissions. project_submissions stay until an organizer reviews them.
   await env.FORMS_DB.prepare('DELETE FROM form_submissions WHERE expires_at <= ?').bind(now).run();
   await env.FORMS_DB.prepare("UPDATE form_submissions SET notification_state = 'failed', lease_until = 0 WHERE notification_state = 'sending' AND lease_until <= ? AND notification_attempts >= ?").bind(now, MAX_ATTEMPTS).run();
   if (!notificationConfig(env)) return;

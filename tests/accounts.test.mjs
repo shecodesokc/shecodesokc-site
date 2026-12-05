@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { handleAccount } from '../worker/accounts.mjs';
 
 const NOW = Date.UTC(2026, 11, 5, 15, 0);
@@ -9,8 +9,10 @@ const ORIGIN = 'http://127.0.0.1:8788';
 
 function setup(t, overrides = {}) {
   const sql = new DatabaseSync(':memory:');
-  sql.exec(readFileSync(new URL('../worker/migrations/0001_forms.sql', import.meta.url), 'utf8'));
-  sql.exec(readFileSync(new URL('../worker/migrations/0002_accounts.sql', import.meta.url), 'utf8'));
+  const migrations = new URL('../worker/migrations/', import.meta.url);
+  for (const file of readdirSync(migrations).filter((name) => name.endsWith('.sql')).sort()) {
+    sql.exec(readFileSync(new URL(file, migrations), 'utf8'));
+  }
   t.after(() => sql.close());
   const db = {
     prepare(query) {

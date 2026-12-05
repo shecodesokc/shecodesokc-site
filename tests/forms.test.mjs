@@ -283,7 +283,7 @@ test('all four source forms use native POST, gated UI and no Netlify attributes'
     assert.ok(!source.includes('data-netlify')); assert.ok(!source.includes('netlify-honeypot'));
   }
   assert.match(readFileSync(new URL('../src/pages/thanks.astro', import.meta.url), 'utf8'), /not a submission receipt/);
-  for (const path of ['src/layouts/Base.astro', 'src/pages/ask.astro', 'src/pages/jobs.astro', 'src/pages/volunteer.astro', 'src/pages/work/index.astro', 'src/pages/work/me.astro']) {
+  for (const path of ['src/layouts/Base.astro', 'src/pages/ask.astro', 'src/pages/jobs.astro', 'src/pages/volunteer.astro', 'src/pages/share.astro', 'src/pages/work/index.astro', 'src/pages/work/me.astro']) {
     const source = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
     assert.ok(!source.includes('Design preview'), path);
     assert.ok(!source.includes('data-preview-disabled'), path);
