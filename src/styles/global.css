@@ -38,6 +38,15 @@ p { margin: 0 0 1em; max-width: 65ch; }
 }
 
 /* Hero extras that keep the site's own sentences under the designed stack. */
+.hero__logo,
+.hero .eyebrow,
+.hero h1,
+.hero__sub,
+.hero__cta,
+.hero__chips,
+.hero__more,
+.hero-foot { position: relative; z-index: 1; }
+.hero .eyebrow { width: fit-content; max-width: 100%; margin-inline: auto; text-align: center; }
 .hero__more { margin-top: 28px; }
 .hero .welcome, .hero .fine { max-width: 46ch; margin-left: auto; margin-right: auto; }
 .hero .welcome { color: var(--text-body); font-size: var(--t-16); }

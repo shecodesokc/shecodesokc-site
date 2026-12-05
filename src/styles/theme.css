@@ -96,16 +96,17 @@ a { color: var(--pink-light); text-underline-offset: 3px; } a:hover { color: var
 .hero__glow--violet { width: 620px; height: 520px; right: -160px; bottom: -180px; background: radial-gradient(closest-side, rgba(109,91,208,.34), transparent); animation: glow-drift-b 22s var(--ease-soft) infinite alternate; }
 .hero__orbits { position: absolute; z-index: -1; left: 50%; top: 50%; width: min(980px, 130vw); aspect-ratio: 1; margin: calc(min(980px, 130vw) / -2) 0 0 calc(min(980px, 130vw) / -2); pointer-events: none; opacity: 1;
   -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent 100%); mask-image: radial-gradient(closest-side, #000 62%, transparent 100%); }
-.orbit { position: absolute; inset: 0; transform: rotate(var(--tilt, 0deg)) scaleY(var(--squash, .5)); }
-.orbit .ring { position: absolute; inset: var(--pad, 8%); border: 1.5px solid rgba(255,108,172,.50); border-radius: 50%; will-change: transform; animation: orbit-spin var(--spin, 60s) linear infinite; }
-.orbit .ring::after { content: ""; position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--pink-light); box-shadow: 0 0 16px 3px rgba(255,108,172,.6); }
+.orbit { position: absolute; inset: 0; transform: rotate(var(--tilt, 0deg)) scaleY(var(--squash, .5)); pointer-events: none; }
+/* Alphas stay at or under the AA limit for muted text on #0B0B0F: pink .25, violet .28, gold .20. */
+.orbit .ring { position: absolute; inset: var(--pad, 8%); border: 1.5px solid rgba(255,108,172,.25); border-radius: 50%; pointer-events: none; will-change: transform; animation: orbit-spin var(--spin, 60s) linear infinite; }
+.orbit .ring::after { content: ""; position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; pointer-events: none; background: rgba(255,108,172,.25); }
 .orbit--1 { --tilt: -24deg; --squash: .46; --spin: 60s; }
 .orbit--2 { --tilt: 28deg;  --squash: .6;  --spin: 90s; --pad: 16%; }
-.orbit--2 .ring { border-color: rgba(143,127,240,.52); animation-direction: reverse; }
-.orbit--2 .ring::after { background: var(--violet-tint); box-shadow: 0 0 16px 3px rgba(143,127,240,.6); }
+.orbit--2 .ring { border-color: rgba(143,127,240,.28); animation-direction: reverse; }
+.orbit--2 .ring::after { background: rgba(143,127,240,.28); }
 .orbit--3 { --tilt: 84deg;  --squash: .4;  --spin: 120s; --pad: 24%; }
-.orbit--3 .ring { border-color: rgba(242,183,5,.38); }
-.orbit--3 .ring::after { background: var(--gold); box-shadow: 0 0 14px 2px rgba(242,183,5,.5); }
+.orbit--3 .ring { border-color: rgba(242,183,5,.20); }
+.orbit--3 .ring::after { background: rgba(242,183,5,.20); }
 
 .hero__logo { position: relative; width: min(560px, 82vw); margin: 0 auto clamp(24px, 4vw, 40px); }
 .hero__logo svg { display: block; width: 100%; height: auto; overflow: visible; }
