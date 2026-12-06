@@ -53,6 +53,7 @@ Migrations live in `worker/migrations/`:
 - `0002_accounts.sql` creates `users`, `sessions`, `work_profiles`, and `auth_attempts`
 - `0003_projects.sql` creates `project_submissions`
 - `0004_admin.sql` adds `users.is_admin`, default `0`
+- `0005_sms_alerts.sql` creates `sms_alerts`, the hourly cap for text alerts. It stores a time and a form kind only, not a phone number or a submission. Apply it before deploying the text-alert code. Until that table exists, forms still save and texts are skipped.
 
 ```sh
 npx wrangler d1 migrations apply shecodesokc-forms --remote --account-id 654112d81f87fe7574bf151b1e730ddc
@@ -64,7 +65,7 @@ Check the tables:
 npx wrangler d1 execute shecodesokc-forms --remote --account-id 654112d81f87fe7574bf151b1e730ddc --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
 ```
 
-Expected tables: `auth_attempts`, `form_submissions`, `project_submissions`, `sessions`, `users`, `work_profiles`.
+Expected tables: `auth_attempts`, `form_submissions`, `project_submissions`, `sessions`, `sms_alerts`, `users`, `work_profiles`.
 
 `project_submissions` is not part of the 30-day form purge. A row stays `pending` until an organizer approves or rejects it at `/admin`. That review does not publish the project. The `email` column is for an organizer reply and is not shown on a public page. `image_url` is an https screenshot link. No R2 bucket is used, because file upload would need a new bucket, a binding, and upload scanning that this form does not have.
 
@@ -111,6 +112,25 @@ printf '%s' 'the-turnstile-secret-key' | npx wrangler pages secret put TURNSTILE
 ```
 
 Optional webhook notifications (metadata only, no message body) also need `FORM_NOTIFICATION_URL` and `FORM_NOTIFICATION_TOKEN`, and `FORM_NOTIFICATION_MODE` set to `webhook` in `wrangler.jsonc`. The default is `manual`, which means organizers read `/admin` or D1.
+
+Text alerts are also optional. Leave them unset and forms keep working with no texts. When they are set, a saved ask, job, volunteer, newsletter, or project submission sends one SMS to `ALERT_SMS_TO` through the Twilio Messages API. Rejected submissions (honeypot, validation, origin, rate limit, or Turnstile) do not send a text. The Worker attempts at most 20 texts in any rolling hour, counted in `sms_alerts`. A failed attempt still counts, so a Twilio outage cannot turn into an unlimited retry. A Twilio error does not change the visitor's receipt.
+
+Apply migration `0005_sms_alerts.sql` before the deploy that includes this Worker. Set the secrets from the repository root. Replace every placeholder. Phone numbers are E.164: a leading `+`, country code, and digits, with no spaces or dashes. `TWILIO_ACCOUNT_SID` starts with `AC`. The auth token is the primary token from the Twilio console.
+
+```sh
+printf '%s' 'ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' | npx wrangler pages secret put TWILIO_ACCOUNT_SID --project-name shecodesokc-review
+printf '%s' 'your-twilio-auth-token' | npx wrangler pages secret put TWILIO_AUTH_TOKEN --project-name shecodesokc-review
+printf '%s' '+1XXXXXXXXXX' | npx wrangler pages secret put TWILIO_FROM_NUMBER --project-name shecodesokc-review
+printf '%s' '+1YYYYYYYYYY' | npx wrangler pages secret put ALERT_SMS_TO --project-name shecodesokc-review
+```
+
+`ALERT_SMS_TO` is the organizer's cell phone. `TWILIO_FROM_NUMBER` is the Twilio sender. To send through a Messaging Service instead, set `TWILIO_MESSAGING_SERVICE_SID` (it starts with `MG`). When that secret is set, it is used and `TWILIO_FROM_NUMBER` is not required. When both are set, the Messaging Service is used.
+
+```sh
+printf '%s' 'MGxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' | npx wrangler pages secret put TWILIO_MESSAGING_SERVICE_SID --project-name shecodesokc-review
+```
+
+US carriers block unregistered application texts. A local 10-digit Twilio number needs A2P 10DLC brand and campaign registration. A toll-free number needs toll-free verification. A trial Twilio account can text only destination numbers verified on that account, and Twilio prefixes those messages. The form example reads `SheCodesOKC: new Volunteer form submission. Review at https://shecodesokc.com/admin`. A project reads `SheCodesOKC: new project to review. Review at https://shecodesokc.com/admin`. The text names the form only. It does not include the submitter's name, email, or message.
 
 Confirm the names:
 
@@ -191,6 +211,8 @@ npx wrangler pages dev dist --port 8788
 
 `FORM_ALLOWED_ORIGINS` in `.dev.vars` overrides the production origins for that local process. Do not put the localhost origins in `wrangler.jsonc`.
 
+Text alerts stay off until `.dev.vars` also contains `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `ALERT_SMS_TO`, and either `TWILIO_FROM_NUMBER` or `TWILIO_MESSAGING_SERVICE_SID`. Leave them unset to skip texts. Do not commit `.dev.vars`.
+
 To exercise Turnstile locally, use Cloudflare's testing site key `1x00000000000000000000AA` at build time and the matching pass secret only inside `.dev.vars`. Rebuild after setting the site key.
 
 ## If something fails
@@ -202,9 +224,16 @@ To exercise Turnstile locally, use Cloudflare's testing site key `1x000000000000
 | Spam check failed | The Turnstile site key was present at build time, the secret matches that widget, and the hostnames include the site you are on |
 | `/admin` says organizers only | The signed-in email is in `ADMIN_EMAILS` and `users.is_admin` is `1` for that row. Signup alone leaves the flag at `0` |
 | Banner still shows after deploy | Confirm the deployment URL is this commit, then remove a zone Snippet or extra Worker that injects the banner |
+| Form saves but no text arrives | `0005_sms_alerts.sql` is applied, the Twilio secrets above are set, the sender is registered (A2P 10DLC or toll-free verification), and the hourly cap of 20 has not been used up. A missing secret skips the text on purpose |
 
 ## Before deploying the admin change
 
 The database id is already in `wrangler.jsonc`. No new secret or binding is required. Apply `0004_admin.sql` before deploying the commit that reads `users.is_admin`. Until that column exists, account session and `/admin` fail closed.
 
 After the organizer signs up with an address in `ADMIN_EMAILS`, set `is_admin` to `1` with the command in step 4. Signup alone does not open `/admin`. Then deploy `dist/` and `functions/` again. No DNS change is required.
+
+## Before deploying text alerts
+
+Apply `0005_sms_alerts.sql` to `shecodesokc-forms` before deploying the Worker that sends texts. The migration is the hourly cap. It does not store the phone number or the contents of a form. If the table is missing, submissions still save and texts are skipped.
+
+Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `ALERT_SMS_TO`, and either `TWILIO_FROM_NUMBER` or `TWILIO_MESSAGING_SERVICE_SID` with `wrangler pages secret put`, as in step 4. Do not put those values in `wrangler.jsonc` or the repository. Finish A2P 10DLC or toll-free verification before relying on delivery to a US cell phone. A trial account still needs the destination number verified in Twilio.

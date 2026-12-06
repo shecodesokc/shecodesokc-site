@@ -93,7 +93,9 @@ The payload contains metadata only:
 
 No names, email addresses or messages are forwarded. The chosen service must authenticate, durably accept/deduplicate by idempotency key, and alert a fixed approved recipient. Recipients never come from user fields. HTTP `2xx` means endpoint acceptance, not inbox delivery or human receipt.
 
-Rows are leased during sending, retried with backoff, and marked `failed` after five attempts. This is at-least-once delivery: crashes after remote acceptance can cause retries, so the receiver must deduplicate. Each ten-minute run retries at most ten eligible rows. An operator must inspect failed/pending rows; no external alerting service is configured here. Cleanup still runs if intake is disabled but its D1 binding remains configured.
+Rows are leased during sending, retried with backoff, and marked `failed` after five attempts. This is at-least-once delivery: crashes after remote acceptance can cause retries, so the receiver must deduplicate. Each ten-minute run retries at most ten eligible rows. An operator must inspect failed/pending rows. Webhook mode does not send SMS. Cleanup still runs if intake is disabled but its D1 binding remains configured.
+
+Optional text alerts are separate. After a form or project row is saved, the Worker can send one Twilio SMS in the background. The text names the form, or says there is a new project to review, and links to `https://shecodesokc.com/admin`. It does not include the submission. Alerts stay off when the Twilio secrets are unset, and they are not sent for honeypot, validation, origin, rate limit, or Turnstile rejections. `sms_alerts` caps attempts at 20 per rolling hour. See [DEPLOY.md](../DEPLOY.md). Apply `worker/migrations/0005_sms_alerts.sql` before relying on texts.
 
 ## Verification before launch
 
