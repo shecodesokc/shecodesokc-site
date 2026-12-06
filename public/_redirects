@@ -1,0 +1,5 @@
+# Exact aliases only. Do not add a splat: Pages Functions own /api/* and /admin.
+/account   /work/me   302
+/account/  /work/me   302
+/login     /work/me   302
+/login/    /work/me   302

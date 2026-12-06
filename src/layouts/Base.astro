@@ -18,7 +18,7 @@ const nav = [
   ['/jobs', 'Jobs'],
   ['/ask', 'Ask us'],
 ];
-const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWith(href) || (href === '/jobs' && path.startsWith('/work')));
+const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`);
 ---
 <!doctype html>
 <html lang="en">
@@ -53,9 +53,10 @@ const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWi
           {nav.map(([href, label]) => (
             <a href={href} aria-current={isCurrent(href) ? 'page' : undefined}>{label}</a>
           ))}
+          <a class="btn btn-pink btn-small nav-share" href="/share">Share your project</a>
         </nav>
         <a class="btn btn-pink btn-small header-cta" href="/share">Share your project</a>
-        <button class="nav-toggle" aria-expanded="false" aria-controls="nav">Menu</button>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
       </div>
     </header>
 
@@ -118,6 +119,7 @@ const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWi
         toggle.addEventListener('click', () => {
           const open = nav.classList.toggle('open');
           toggle.setAttribute('aria-expanded', String(open));
+          toggle.textContent = open ? 'Close' : 'Menu';
         });
       }
     </script>
