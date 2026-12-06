@@ -1,3 +1,5 @@
+import { scheduleSmsAlert } from './sms.mjs';
+
 // Framework-free Worker: ordinary HTML POST -> validated, durable D1 row.
 // No PII is logged, no public read endpoint, and no notification before storage.
 // Accommodates a fully percent-encoded 4,000-character Unicode message plus fields.
@@ -232,6 +234,8 @@ export async function handleForm(request, env, ctx = {}, now = Date.now(), fetch
       try { ctx.waitUntil(deliverNotification(env, id, now).catch(() => {})); }
       catch { /* The durable outbox is retried by maintenance, without resubmission. */ }
     }
+    // Storage is already durable. A missing secret, cap, or Twilio error stays in the background.
+    scheduleSmsAlert(env, ctx, data.form, now, fetcher);
     return accepted(data.form);
   } catch { return unavailable(); }
 }
