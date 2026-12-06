@@ -1,6 +1,7 @@
 // Private project submissions. Nothing here is published to the site or to social media.
 // Screenshots are https links. This worker does not upload files or use R2.
 import { boundedBody, clientIp, configuration, hmac, sameOrigin, verifyTurnstile } from './forms.mjs';
+import { scheduleSmsAlert } from './sms.mjs';
 
 const TEN_MINUTES = 600_000;
 const DAY = 86_400_000;
@@ -84,7 +85,7 @@ export function validateProject(params, skipTurnstile = false) {
   };
 }
 
-export async function handleProject(request, env, now = Date.now(), fetcher = fetch) {
+export async function handleProject(request, env, now = Date.now(), fetcher = fetch, ctx = {}) {
   if (request.method !== 'POST') return page(405, 'Use the website form', 'This address accepts project submissions only.', { Allow: 'POST' });
   const config = configuration(env);
   if (!config) return page(503, 'The form is unavailable', 'We could not confirm that your project was saved. Please try again later or contact the organizers through Techlahoma Slack.', { 'Retry-After': '300' });
@@ -127,6 +128,7 @@ export async function handleProject(request, env, now = Date.now(), fetcher = fe
       if (duplicate) return page(200, 'Your project is saved', 'Your project is saved for organizer review. It is not published on the site.');
       return page(429, 'Please try again later', 'The submission limit has been reached. Your project was not saved.', { 'Retry-After': '600' });
     }
+    scheduleSmsAlert(ctx, env, 'project', now, fetcher);
     return page(201, 'Your project is saved', 'Your project is saved for organizer review with status pending. It is not published on the site or on social media.');
   } catch {
     return page(503, 'The form is unavailable', 'We could not confirm that your project was saved. Please try again later.', { 'Retry-After': '300' });
