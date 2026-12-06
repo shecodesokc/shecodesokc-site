@@ -33,7 +33,7 @@ A month in the life of the group, so anyone can step in. Edit freely; this is a 
 - Thank the speaker and the host by email or Slack.
 - When Techlahoma posts the recording, add a file to `src/content/speakers/` on the website repo.
 - If a SheCodesOKC member is named Techlahoma Member of the Month, add a file to `src/content/members/`.
-- Review the private D1 forms inbox and any configured notifications. Check pending/failed notifications and maintenance health; see `docs/forms-setup.md`. During migration, real form-service setup is still a launch blocker. A saved submission does not guarantee email delivery.
+- Review the private D1 forms inbox and any configured notifications. Check pending/failed notifications and maintenance health; see `docs/forms-setup.md`. A configured SMS names the form only and links to `/admin`. During migration, real form-service setup is still a launch blocker. A saved submission does not guarantee email delivery or a text.
 - Jot down anything that went wrong here so the next person avoids it.
 
 ## Who to ask

@@ -12,7 +12,7 @@ export default {
   async fetch(request, env, ctx) {
     const path = normalize(new URL(request.url).pathname);
     if (path === '/api/forms') return handleForm(request, env, ctx, Date.now(), fetch);
-    if (path === '/api/projects') return handleProject(request, env, Date.now(), fetch);
+    if (path === '/api/projects') return handleProject(request, env, Date.now(), fetch, ctx);
     if (path === '/admin' || path === '/api/admin/projects' || path.startsWith('/api/auth/') || path === '/api/profiles' || path === '/api/profiles/me') {
       return handleAccount(request, env, Date.now());
     }

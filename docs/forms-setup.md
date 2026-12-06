@@ -30,6 +30,11 @@ Never commit real secrets. Use an explicitly authorized Cloudflare secret-manage
 | `FORM_NOTIFICATION_MODE` | `manual` for private console review or `webhook` for durable notification attempts |
 | `FORM_NOTIFICATION_URL` | Webhook mode only: one operator-configured HTTPS endpoint, never a submitter-controlled URL |
 | `FORM_NOTIFICATION_TOKEN` | Webhook mode only: secret bearer token of at least 32 characters |
+| `TWILIO_ACCOUNT_SID` | Optional SMS: Twilio Account SID (`AC` plus 32 hex characters). Pages secret |
+| `TWILIO_AUTH_TOKEN` | Optional SMS: Twilio auth token. Pages secret. Never commit it |
+| `TWILIO_FROM_NUMBER` | Optional SMS: Twilio sender in E.164. Required unless `TWILIO_MESSAGING_SERVICE_SID` is set |
+| `TWILIO_MESSAGING_SERVICE_SID` | Optional SMS: messaging service SID (`MG` plus 32 hex characters). Alternative or addition to the From number |
+| `ALERT_SMS_TO` | Optional SMS: organizer mobile number in E.164. Pages secret |
 | `PUBLIC_FORMS_ENABLED` | Separate public build-time UI switch; set to `true` and rebuild only after runtime readiness |
 
 GitHub Actions reads `PUBLIC_FORMS_ENABLED` from a repository variable. It is not a secret and does not configure the runtime switch.
@@ -93,7 +98,15 @@ The payload contains metadata only:
 
 No names, email addresses or messages are forwarded. The chosen service must authenticate, durably accept/deduplicate by idempotency key, and alert a fixed approved recipient. Recipients never come from user fields. HTTP `2xx` means endpoint acceptance, not inbox delivery or human receipt.
 
-Rows are leased during sending, retried with backoff, and marked `failed` after five attempts. This is at-least-once delivery: crashes after remote acceptance can cause retries, so the receiver must deduplicate. Each ten-minute run retries at most ten eligible rows. An operator must inspect failed/pending rows; no external alerting service is configured here. Cleanup still runs if intake is disabled but its D1 binding remains configured.
+Rows are leased during sending, retried with backoff, and marked `failed` after five attempts. This is at-least-once delivery: crashes after remote acceptance can cause retries, so the receiver must deduplicate. Each ten-minute run retries at most ten eligible rows. An operator must inspect failed or pending webhook rows. Cleanup still runs if intake is disabled but its D1 binding remains configured.
+
+## Optional SMS alerts
+
+When `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `ALERT_SMS_TO`, and either `TWILIO_FROM_NUMBER` or `TWILIO_MESSAGING_SERVICE_SID` are set, a saved ask, job, volunteer, newsletter, or project submission schedules one Twilio Messages API request with `context.waitUntil`. The request uses HTTP Basic auth and does not follow redirects. The body is one of the fixed lines in [DEPLOY.md](../DEPLOY.md). It names the form, or says a project is waiting, and links to `https://shecodesokc.com/admin`.
+
+Rejected submissions (honeypot, validation, origin, rate limit, Turnstile) do not send. A duplicate of a row saved in the last ten minutes does not send again. Twilio failure is logged as `sms alert failed` plus the HTTP status when there is one. The log does not include the secret, the phone number, or the submission. The visitor still gets the saved receipt.
+
+`sms_alerts` counts accepted texts, at most 10 in a rolling hour, shared by forms and projects. Apply `worker/migrations/0005_sms_alerts.sql` before expecting texts. If any required setting or that table is missing, the alert is skipped and the form still saves. D1 remains the source of truth. The receipt does not mean the text arrived. Trial accounts, A2P 10DLC, and toll-free verification are covered in [DEPLOY.md](../DEPLOY.md).
 
 ## Verification before launch
 
