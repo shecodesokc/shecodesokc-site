@@ -82,7 +82,7 @@ const upcomingOthers = othersUpcoming.slice(0, 4);
   <section class="section tint" id="connect">
     <div class="wrap">
       <div class="section-head reveal">
-        <h2>Three places to find us</h2>
+        <h2>Four places to find us</h2>
         <p>Get involved in our community. Connect with fellow developers, data engineers, and technologists, and build your network.</p>
       </div>
       <div class="connect">
@@ -96,7 +96,12 @@ const upcomingOthers = othersUpcoming.slice(0, 4);
           <p>We hang out in {site.slackChannel} inside Techlahoma's Slack. Join the workspace, then message {site.slackContacts.slice(0, -1).join(', ')} or {site.slackContacts.at(-1)} for a channel invite.</p>
           <span class="go">Join the Slack</span>
         </a>
-        <a class="card reveal" style="--i:2" href={site.techlahoma} target="_blank" rel="noopener">
+        <a class="card reveal" style="--i:2" href={site.linkedin} target="_blank" rel="noopener" aria-label="SheCodesOKC on LinkedIn">
+          <h3>LinkedIn</h3>
+          <p>Follow SheCodesOKC for community news between meetups.</p>
+          <span class="go">SheCodesOKC on LinkedIn</span>
+        </a>
+        <a class="card reveal" style="--i:3" href={site.techlahoma} target="_blank" rel="noopener">
           <h3>Techlahoma</h3>
           <p>We're one of many free user groups in Oklahoma. Techlahoma runs the rest, plus conferences like ThunderPlains.</p>
           <span class="go">See all groups</span>

@@ -26,7 +26,7 @@ const otherGroups = groups.filter((g) => !g.self);
       {ourUpcoming.length ? (
         <ul class="events">{ourUpcoming.map((e) => <EventRow event={e} />)}</ul>
       ) : (
-        <p class="empty-note">No date posted yet. Follow the <a href={site.meetup}>Meetup group</a> to hear first, or <a href={site.slack}>say hi in Slack</a>.</p>
+        <p class="empty-note">No date posted yet. Follow the <a href={site.meetup}>Meetup group</a> to hear first, <a href={site.slack}>say hi in Slack</a>, or follow us on <a href={site.linkedin} rel="noopener" aria-label="SheCodesOKC on LinkedIn">LinkedIn</a>.</p>
       )}
     </div>
   </section>

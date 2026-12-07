@@ -61,7 +61,7 @@ p { margin: 0 0 1em; max-width: 65ch; }
 .hero__chips,
 .hero__more,
 .hero-foot { position: relative; z-index: 1; }
-.hero .eyebrow { width: fit-content; max-width: 100%; margin-inline: auto; text-align: center; }
+.hero .eyebrow { width: fit-content; max-width: 100%; margin-inline: auto; text-align: center; text-wrap: balance; }
 @media (max-width: 360px) {
   .hero .eyebrow { padding-inline: 12px; box-sizing: border-box; }
 }
