@@ -31,9 +31,17 @@ Read [DEPLOY.md](DEPLOY.md) before installing, running code, publishing, or chan
 
 ### Cloudflare Pages
 
-`wrangler.jsonc` targets the existing Pages project `shecodesokc-review`. Follow [DEPLOY.md](DEPLOY.md) before creating D1, setting secrets, or deploying. The workflow builds on pushes to `main`, daily at 11:17 UTC, and manually. Deployment stays off until `CLOUDFLARE_PREVIEW_DEPLOY_ENABLED` is exactly `true`, and it still does not create the database or set secrets.
+`wrangler.jsonc` targets the existing Pages project `shecodesokc-review`. GitHub Actions deploys it (`.github/workflows/deploy.yml`):
 
-Member accounts and form submissions both use D1. Supabase keys are not required. Missing runtime secrets make the account API show a not-switched-on notice instead of throwing during the static build.
+- Every pull request from a branch in this repository runs the tests and the build, deploys a preview to `<branch>.shecodesokc-review.pages.dev`, and comments the link on the pull request. Previews have forms off and no database binding.
+- Every merge to `main` deploys to production, https://shecodesokc.com.
+- Pull requests from forks run the checks in `check.yml` only. They get no secrets and no preview.
+
+The workflow needs the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Runtime secrets and the D1 binding stay on the Pages project. Database migrations and secrets are still applied by hand; see [DEPLOY.md](DEPLOY.md).
+
+### How to make a change
+
+Branch, open a pull request, check the preview link the bot comments, get one approving review, merge. Merging deploys. Details are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Production cutover
 

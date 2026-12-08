@@ -18,5 +18,18 @@
       "database_id": "95386b12-d60e-4958-b0f2-afd898460a12",
       "migrations_dir": "worker/migrations"
     }
-  ]
+  ],
+  // Preview deployments (pull requests) get no D1 binding and forms off,
+  // so untrusted branch code can never read or write the live database.
+  "env": {
+    "preview": {
+      "vars": {
+        "FORMS_ENABLED": "false",
+        "FORM_ALLOWED_ORIGINS": "https://shecodesokc-review.pages.dev",
+        "FORM_NOTIFICATION_MODE": "manual",
+        "FORM_RETENTION_DAYS": "30"
+      },
+      "d1_databases": []
+    }
+  }
 }
