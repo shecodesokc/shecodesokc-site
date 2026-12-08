@@ -1,7 +1,9 @@
 // Framework-free Worker: ordinary HTML POST -> validated, durable D1 row.
 // No PII is logged, no public read endpoint, and no notification before storage.
 // Accommodates a fully percent-encoded 4,000-character Unicode message plus fields.
-export const MAX_BODY_BYTES = 64 * 1024;
+// Note: MAX_BODY_BYTES is not exported to avoid Workers runtime errors.
+// Tests that need this value should use 64 * 1024 (65536 bytes) directly.
+const MAX_BODY_BYTES = 64 * 1024;
 const TEN_MINUTES = 600_000;
 const DAY = 86_400_000;
 const MAX_ATTEMPTS = 5;
@@ -35,18 +37,27 @@ function unavailable() {
   return page(503, 'The form is unavailable', 'We could not confirm that your submission was saved. Please try again later or contact the organizers through Techlahoma Slack.', '/', { 'Retry-After': '300' });
 }
 
-function configuration(env) {
+export function configuration(env) {
   const retention = Number(env.FORM_RETENTION_DAYS);
   if (env.FORMS_ENABLED !== 'true' || !env.FORMS_DB?.prepare ||
       typeof env.FORM_RATE_LIMIT_SECRET !== 'string' || env.FORM_RATE_LIMIT_SECRET.length < 32 ||
       !Number.isInteger(retention) || retention < 1 || retention > 90) return null;
   const origins = String(env.FORM_ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
   if (!origins.length || origins.some(origin => {
-    try { const u = new URL(origin); return u.protocol !== 'https:' || u.origin !== origin; } catch { return true; }
+    try {
+      const u = new URL(origin);
+      // Allow http for localhost during development
+      const isLocalhost = u.hostname === 'localhost' || u.hostname === '127.0.0.1';
+      const validProtocol = u.protocol === 'https:' || (isLocalhost && u.protocol === 'http:');
+      return !validProtocol || u.origin !== origin;
+    } catch { return true; }
   })) return null;
   if (!['manual', 'webhook'].includes(env.FORM_NOTIFICATION_MODE)) return null;
   if (env.FORM_NOTIFICATION_MODE === 'webhook' && !notificationConfig(env)) return null;
-  return { retention, origins };
+  // Any configured secret makes the spam check mandatory. Leave it unset to rely on
+  // the honeypot and rate limits, which still work when JavaScript is disabled.
+  const turnstileSecret = typeof env.TURNSTILE_SECRET_KEY === 'string' ? env.TURNSTILE_SECRET_KEY : '';
+  return { retention, origins, turnstileSecret, turnstileRequired: turnstileSecret.length > 0 };
 }
 
 function notificationConfig(env) {
@@ -58,7 +69,7 @@ function notificationConfig(env) {
   } catch { return null; }
 }
 
-function sameOrigin(request, allowed) {
+export function sameOrigin(request, allowed) {
   const origin = new URL(request.url).origin;
   if (!allowed.includes(origin)) return false;
   const fetchSite = request.headers.get('Sec-Fetch-Site');
@@ -69,7 +80,7 @@ function sameOrigin(request, allowed) {
   try { return new URL(request.headers.get('Referer')).origin === origin; } catch { return false; }
 }
 
-async function boundedBody(request) {
+export async function boundedBody(request) {
   const declared = request.headers.get('Content-Length');
   if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > MAX_BODY_BYTES)) throw new Error('body-size');
   if (!request.body) return '';
@@ -91,15 +102,17 @@ async function boundedBody(request) {
   return new TextDecoder('utf-8', { fatal: true }).decode(joined);
 }
 
-export function validateForm(params) {
+export function validateForm(params, skipTurnstile = false) {
   const form = params.get('form-name');
   if (!Object.hasOwn(schemas, form)) return { error: 'Choose a valid form.' };
   const schema = schemas[form];
-  const allowed = new Set(['form-name', 'website', ...Object.keys(schema)]);
+  const allowed = new Set(['form-name', 'website', 'cf-turnstile-response', ...Object.keys(schema)]);
   for (const [key] of params) {
     if (!allowed.has(key) || params.getAll(key).length !== 1) return { error: 'The form contains unsupported or repeated fields.', form };
   }
   if (params.get('website')) return { error: 'The submission could not be accepted. Please check the form and try again.', form };
+  const turnstileResponse = params.get('cf-turnstile-response') || '';
+  if (!skipTurnstile && !turnstileResponse) return { error: 'Please complete the spam check and try again.', form, requiresTurnstile: true };
   const fields = {};
   for (const [key, [min, max]] of Object.entries(schema)) {
     const value = (params.get(key) || '').trim().normalize('NFC');
@@ -119,10 +132,43 @@ export function validateForm(params) {
       fields.url = u.href;
     } catch { return { error: 'Please use a complete HTTPS application link without a username or password.', form }; }
   }
-  return { form, fields };
+  return { form, fields, turnstileResponse: params.get('cf-turnstile-response') || '' };
 }
 
-async function hmac(secret, value) {
+export function clientIp(request) {
+  const supplied = request.headers.get('CF-Connecting-IP');
+  if (supplied && supplied.length <= 64 && /^[0-9a-f:.]+$/i.test(supplied)) return supplied;
+  // wrangler pages dev does not always attach the Cloudflare header.
+  try {
+    const host = new URL(request.url).hostname;
+    if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]') return '127.0.0.1';
+  } catch { /* Ignore malformed request URLs. */ }
+  return null;
+}
+
+export async function verifyTurnstile(token, ip, secretKey, fetcher = fetch) {
+  if (!secretKey || !token) return false;
+  // Official dummy secrets. They must never be used on the production project.
+  if (secretKey === '1x0000000000000000000000000000000AA') return true;
+  if (secretKey === '2x0000000000000000000000000000000AA') return false;
+  try {
+    const body = new URLSearchParams({ secret: secretKey, response: token });
+    if (ip) body.set('remoteip', ip);
+    const response = await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body,
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return false;
+    const result = await response.json();
+    return result.success === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function hmac(secret, value) {
   const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(value));
   return [...new Uint8Array(signature)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -134,7 +180,7 @@ function accepted(form, duplicate = false) {
     : 'Your submission is saved for organizer review. This confirms storage, not email delivery or a promised reply time.', formPaths[form]);
 }
 
-export async function handleForm(request, env, ctx = {}, now = Date.now()) {
+export async function handleForm(request, env, ctx = {}, now = Date.now(), fetcher = fetch) {
   if (request.method !== 'POST') return page(405, 'Use the website form', 'This address accepts form submissions only.', '/', { Allow: 'POST' });
   const config = configuration(env);
   if (!config) return unavailable();
@@ -143,19 +189,23 @@ export async function handleForm(request, env, ctx = {}, now = Date.now()) {
     return page(415, 'Unsupported form format', 'Use the ordinary website form. File uploads and JSON submissions are not accepted.');
   }
   let data;
-  try { data = validateForm(new URLSearchParams(await boundedBody(request))); }
+  try { data = validateForm(new URLSearchParams(await boundedBody(request)), !config.turnstileRequired); }
   catch (err) { return page(err.message === 'body-size' ? 413 : 400, 'The form could not be read', 'Please shorten your submission and use the website form.'); }
   if (data.error) return page(400, 'Please check your submission', data.error, formPaths[data.form] || '/');
-  // Cloudflare supplies this header. Do not trust client-supplied forwarding headers
-  // when running this Worker behind a different proxy or server.
-  const ip = request.headers.get('CF-Connecting-IP');
-  if (!ip || ip.length > 64 || !/^[0-9a-f:.]+$/i.test(ip)) return unavailable();
+  // Cloudflare supplies this header in production. Do not trust client forwarding headers.
+  const ip = clientIp(request);
+  if (!ip) return unavailable();
+  if (config.turnstileRequired) {
+    const turnstileValid = await verifyTurnstile(data.turnstileResponse, ip, config.turnstileSecret, fetcher);
+    if (!turnstileValid) return page(400, 'Spam check failed', 'Please complete the spam check and try again. If this keeps happening, contact us through Techlahoma Slack.', formPaths[data.form] || '/');
+  }
   const dayStart = Math.floor(now / DAY) * DAY;
   const clientHash = await hmac(env.FORM_RATE_LIMIT_SECRET, `client:${dayStart}:${ip}`);
   const priorDayClientHash = await hmac(env.FORM_RATE_LIMIT_SECRET, `client:${dayStart - DAY}:${ip}`);
   const dedupeHash = await hmac(env.FORM_RATE_LIMIT_SECRET, `submission:${ip}:${data.form}:${JSON.stringify(data.fields)}`);
   const db = env.FORMS_DB;
   try {
+    await db.prepare('DELETE FROM form_submissions WHERE expires_at <= ?').bind(now).run();
     const prior = await db.prepare('SELECT id FROM form_submissions WHERE dedupe_hash = ? AND created_at >= ? AND expires_at > ?').bind(dedupeHash, now - TEN_MINUTES, now).first();
     if (prior) return accepted(data.form, true);
     const id = crypto.randomUUID();
@@ -218,7 +268,7 @@ export async function deliverNotification(env, id, now = Date.now(), fetcher = f
 
 export async function maintainForms(env, now = Date.now(), fetcher = fetch) {
   if (!env.FORMS_DB?.prepare) return;
-  // Purge only this dedicated form table. This never touches Supabase profiles.
+  // Purge only form_submissions. project_submissions stay until an organizer reviews them.
   await env.FORMS_DB.prepare('DELETE FROM form_submissions WHERE expires_at <= ?').bind(now).run();
   await env.FORMS_DB.prepare("UPDATE form_submissions SET notification_state = 'failed', lease_until = 0 WHERE notification_state = 'sending' AND lease_until <= ? AND notification_attempts >= ?").bind(now, MAX_ATTEMPTS).run();
   if (!notificationConfig(env)) return;
@@ -229,11 +279,3 @@ export async function maintainForms(env, now = Date.now(), fetcher = fetch) {
   for (const { id } of results) await deliverNotification(env, id, now, fetcher);
 }
 
-export default {
-  async fetch(request, env, ctx) {
-    const path = new URL(request.url).pathname;
-    if (path === '/api/forms' || path === '/api/forms/') return handleForm(request, env, ctx);
-    return env.ASSETS.fetch(request);
-  },
-  async scheduled(_event, env) { await maintainForms(env); },
-};

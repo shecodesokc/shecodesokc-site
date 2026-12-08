@@ -1,136 +1,210 @@
-# Prepare and deploy shecodesokc.org on Cloudflare
+# Deploy shecodesokc.com on Cloudflare Pages
 
-## Current status: implementation prepared, services unconfigured
+The live site is the Pages project **shecodesokc-review** in account **654112d81f87fe7574bf151b1e730ddc**.
 
-The source targets **Cloudflare Workers Static Assets** with a small D1-backed form endpoint, while keeping Astro static and Supabase for member profiles. No real account, deployed Worker, credentials, database, notification/SMTP service, or DNS change was created. Local tests/builds do not establish deployed readiness; record their current results separately.
+- Production: https://shecodesokc.com
+- Pages hostname: https://shecodesokc-review.pages.dev
 
-**Do not cut over the domain yet.** Form replacements are implemented but disabled until real private D1 storage, runtime settings, organizer review, and retention are configured and verified. Profiles also need verified Supabase configuration and production email delivery.
+This repository does not deploy itself. An organizer with access to that account has to run the steps below. Do them in order. Deploying the code before the database and secrets exist turns the forms on in the browser, then the server answers that it could not save anything.
 
-The commands below are a future operator procedure, not permission to run them. If the active task is source-only or prohibits code execution, stop before installing, building, testing, or publishing. Ask for missing authorization or account access without exposing secrets in chat, files, or logs.
+## What runs where
 
-## Hosting design
+- Astro builds static pages into `dist/`.
+- `functions/` is the Pages Functions API. It stores form submissions, accounts, sessions, and work profiles in one private D1 database.
+- Public forms are ask, job, volunteer, and newsletter. They POST to `/api/forms` without JavaScript.
+- Accounts use email and a password. Passwords are hashed with PBKDF2-SHA-256 (20,000 iterations) after an HMAC pepper, so a database copy is not enough to crack them. The iteration count stays inside a small Worker CPU budget. Sessions are random tokens in an HttpOnly, SameSite=Lax cookie. Only the SHA-256 hash of the token is stored. The cookie is marked Secure on HTTPS.
+- Password sign-in is used instead of email magic links because magic links need a working mail provider. Cloudflare Email Service still needs a verified sending domain, and mail to arbitrary recipients needs the Workers Paid plan. This site can create accounts, sign in, and sign out with no mail vendor.
+- Organizers open `/admin` only after two checks. Their email must be listed in `ADMIN_EMAILS`, and `users.is_admin` must be `1`. Signup does not verify email and does not set that flag. Grant it with the D1 command in step 4. There is no new mail secret. Cloudflare Email Service needs a verified sending domain, so this fix does not send a confirmation message.
+- Spam controls on every public form: a hidden honeypot field, per-IP and daily D1 rate limits, and Cloudflare Turnstile when `TURNSTILE_SECRET_KEY` is set. Turnstile needs JavaScript. Leave the secret unset if no-JavaScript submissions must still succeed. The honeypot and rate limits stay on either way.
+- There is no analytics and no access log of visitor personal data. The Worker does not log emails, messages, passwords, or IP addresses. Rate limits store an HMAC of the IP, not the IP itself.
+- Old form rows are deleted when a later form, account, or admin request runs, using `FORM_RETENTION_DAYS` (30 by default, allowed range 1 to 90). Expired sessions and old sign-in attempts are deleted the same way.
 
-- Astro pre-renders the site to `dist/`; no Cloudflare adapter, SSR, backend server, or framework rewrite is needed.
-- `wrangler.jsonc` serves `dist/` with the no-trailing-slash policy and routes form POSTs to `worker/forms.mjs`. It has no real D1 binding, credentials, notification endpoint, custom domains or production routes. Intake is disabled by default.
-- Its provisional name is `shecodesokc-preview`. Confirm that this name is unused in the selected account, or deliberately choose an unused name before deployment. Do not overwrite an unrelated existing Worker.
-- `workers_dev: true` means the resulting preview is **public**, not private. Obtain publication authorization before enabling it; use separately authorized access protection if private review is needed.
-- `.github/workflows/deploy.yml` tests/builds on pushes to `main`, daily at 11:17 UTC, and manual dispatch. Deployment requires `CLOUDFLARE_PREVIEW_DEPLOY_ENABLED=true`. It does not provision D1 or apply migrations. The Worker config separately defines ten-minute form cleanup/notification retry, to be verified after authorized deployment.
-- `netlify.toml` is legacy reference/rollback configuration. Cloudflare does not read it or implement its Forms integration.
+The current live HTML still contains an injected banner, "Design preview. Forms and account features are disabled.", and it disables the form controls. That markup is not in this source. Publishing this build replaces those files. If the banner is still there after a successful Pages deploy, delete any zone Snippet or extra Worker route that injects it. This source has no banner and does not set `data-preview-disabled`.
 
-References: [static Astro on Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/astro/#if-you-have-a-static-site), [HTML handling](https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/), [GitHub Actions deployment](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/).
+Supabase is not used by the pages anymore. `supabase/` is leftover reference SQL. Do not create a Supabase project for this launch.
 
-## Prerequisites and access
+## API token permissions
 
-Confirm these with the owner before external actions. Do not create accounts or replace repositories without authorization.
+Create a custom token at https://dash.cloudflare.com/profile/api-tokens for account `654112d81f87fe7574bf151b1e730ddc` only. Do not use the global API key. Do not grant DNS edit. The "Edit Cloudflare Workers" template is the wrong scope for this Pages project.
 
-1. The existing GitHub repository, intended owner, and permission to publish reviewed changes. Do not rename or replace an existing repository as part of this migration.
-2. The chosen Cloudflare account and its account ID. Prefer the community's account rather than a departing organizer's personal account.
-3. A scoped Cloudflare API token for that account. Start from the official **Edit Cloudflare Workers** template, restrict account resources to the intended account, and retain only permissions needed to deploy this Worker and attach its approved D1 binding. Keep database provisioning/migration authority separate from routine deployment. This preview has no domain routes: do not grant DNS-edit access for CI. Use an appropriate expiry and never the global API key.
-4. An approved dedicated D1 owner, organizer-review/notification method, retention period, and newsletter provider. Configure/test the implemented forms according to `docs/forms-setup.md`. Production credentials are not needed for local tests.
-5. Access to the **existing** Supabase project if one exists. Confirm identity before changing anything. Keep existing users/profiles; do not create a replacement project or run migrations blindly.
-6. Production-capable SMTP or a Supabase Send Email hook for public magic links. Confirm sender-domain ownership and delivery to an address outside the project team.
-7. The registrar/DNS owner and a complete inventory/export of current DNS, including mail and verification records. DNS changes are a separate, later approval.
+| Permission | Why |
+| --- | --- |
+| Account / Cloudflare Pages / Edit | Deploy `shecodesokc-review`, set Pages secrets, attach the D1 binding |
+| Account / D1 / Edit | Create `shecodesokc-forms` and apply migrations |
+| Account / Turnstile / Edit | Create the widget. Skip this permission if you create the widget while signed into the dashboard instead |
 
-Do not request a Supabase service-role key for this frontend. It needs only the project URL and public anon key. Use dashboard access for configuration; separately authorized management credentials must stay outside the repository and build output.
+User / Memberships / Read is only needed if Wrangler has to discover the account id. You already have the account id, so you can leave it off and pass `--account-id` or `CLOUDFLARE_ACCOUNT_ID`.
 
-### GitHub configuration for an authorized preview
+## 1. D1 database
 
-Under repository **Settings > Secrets and variables > Actions**, configure:
+The live database already exists. `wrangler.jsonc` binds `FORMS_DB` to `shecodesokc-forms` with database id `95386b12-d60e-4958-b0f2-afd898460a12`. Do not create a second database.
 
-| Name | Kind | Purpose |
-|---|---|---|
-| `CLOUDFLARE_ACCOUNT_ID` | Secret | Exact target account |
-| `CLOUDFLARE_API_TOKEN` | Secret | Scoped deployment token, not a global API key |
-| `PUBLIC_SUPABASE_URL` | Secret, optional for an unconfigured preview | Embedded in the browser bundle during build |
-| `PUBLIC_SUPABASE_ANON_KEY` | Secret, optional for an unconfigured preview | Public anon key, never the service-role key |
-| `PUBLIC_FORMS_ENABLED` | Variable | Leave unset/false until runtime form setup is verified, then set `true` and rebuild |
-| `CLOUDFLARE_PREVIEW_DEPLOY_ENABLED` | Variable | Leave unset/false until public preview deployment is authorized; set exactly `true` to enable |
-
-The two `PUBLIC_SUPABASE_*` values are public by design despite using the GitHub secret store. Their security depends on Supabase RLS. Adding them only as Cloudflare runtime variables does not configure an already-built static bundle; rebuild after changes.
-
-The workflow has `contents: read` permission and does not need repository write access. Enabling deployment allows future push, scheduled, and manual runs to update this preview; leave it disabled if continuing deployment is not intended.
-
-## Gate 1: validate source and build
-
-Only after code execution is authorized:
+The original create command, if you ever need it on a new account, is:
 
 ```sh
-# Use Node 24 from .nvmrc. Node 20 does not satisfy the checked-in lockfile.
-npm ci
-npm run build
+npx wrangler d1 create shecodesokc-forms --account-id 654112d81f87fe7574bf151b1e730ddc
 ```
 
-Required evidence:
+## 2. Apply migrations
 
-- Successful build and expected static pages under `dist/`.
-- A separate build with both `PUBLIC_SUPABASE_*` values absent succeeds; profile pages show the unconfigured notice rather than throwing.
-- Desktop/mobile rendering and navigation checked, including JavaScript-disabled navigation outside the explicitly JavaScript-dependent profile feature.
-- Changed content, external links, empty states, and removed sample content reviewed.
+Migrations live in `worker/migrations/`:
 
-The build runs the Meetup fetcher and can update `src/data/events.json`; inspect rather than blindly commit that change. A build with feed warnings is not proof of fresh event data. Verify real events separately. Run `npm test` and record its actual result. External services are mocked; passing tests do not prove deployed D1, auth or email behavior.
+- `0001_forms.sql` creates `form_submissions`
+- `0002_accounts.sql` creates `users`, `sessions`, `work_profiles`, and `auth_attempts`
+- `0003_projects.sql` creates `project_submissions`
+- `0004_admin.sql` adds `users.is_admin`, default `0`
 
-## Gate 2: configure and verify the implemented forms
+```sh
+npx wrangler d1 migrations apply shecodesokc-forms --remote --account-id 654112d81f87fe7574bf151b1e730ddc
+```
 
-The `ask`, `job`, `volunteer`, and `newsletter` forms now POST to `/api/forms` without JavaScript. The handler validates and saves to a dedicated private D1 table before returning a receipt. Job publication remains manual; newsletter requests are not active mailing-list enrollments. A static `/thanks` visit is not a receipt.
+Check the tables:
 
-Follow [docs/forms-setup.md](docs/forms-setup.md) for the exact configuration, limits, privacy boundaries, migration, organizer review, retention and optional metadata-only notification contract. The source includes no real binding, secrets or outbound destination. Both runtime intake (`FORMS_ENABLED`) and build-time UI (`PUBLIC_FORMS_ENABLED`) are disabled until setup is verified.
+```sh
+npx wrangler d1 execute shecodesokc-forms --remote --account-id 654112d81f87fe7574bf151b1e730ddc --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
+```
 
-Before launch, obtain the owner's choices for database/account ownership, authorized organizers, review/notification method, retention and newsletter provider. Provision/apply the migration only to the confirmed dedicated forms database. Verify successful and failed submissions against actual rows, no-JavaScript use, deduplication, rate controls, cleanup and notification retries on an authorized preview. A local mock test is not proof of any of these external services.
+Expected tables: `auth_attempts`, `form_submissions`, `project_submissions`, `sessions`, `users`, `work_profiles`.
 
-Export any existing Netlify submissions before retiring that service. Keep exports private and protect CSV imports against user-controlled spreadsheet formulas. Do not publish submissions or add job/volunteer contact addresses to a mailing list.
+`project_submissions` is not part of the 30-day form purge. A row stays `pending` until an organizer approves or rejects it at `/admin`. That review does not publish the project. The `email` column is for an organizer reply and is not shown on a public page. `image_url` is an https screenshot link. No R2 bucket is used, because file upload would need a new bucket, a binding, and upload scanning that this form does not have.
 
-## Gate 3: verify Supabase profiles and sign-in
+## 3. Create the Turnstile widget
 
-Keep the existing project, users, `work_profiles` rows, and RLS policies. A hosting migration does not require a new database.
+In the dashboard: Turnstile, Add widget.
 
-1. Confirm schema/policies match reviewed SQL in `supabase/`. For a genuinely new project, obtain explicit creation/schema authorization and review the migration first.
-2. Retain production Site URL `https://shecodesokc.org`. Add the **actual returned preview origin** plus `/work/me` to Authentication > URL Configuration. Do not invent a preview URL or allowlist arbitrary origins. Use exact production redirects.
-3. Configure custom SMTP or an email hook. Supabase's default sender is for evaluation: it sends only to project-team addresses and currently allows two emails/hour. It does not support ordinary public sign-in out of the box. Do not disable email confirmation as a workaround.
-4. Supply the two public build values and rebuild.
-5. Send a magic link to an authorized address outside the project team. Follow it and verify the correct hostname/session.
-6. Verify create, edit, hide, show, sign-out, and delete with an explicitly disposable profile. Check that anonymous visitors cannot read hidden profiles and a second test account cannot modify the first account's row.
+- Widget name: `shecodesokc`
+- Hostnames: `shecodesokc.com` and `shecodesokc-review.pages.dev`
+- Mode: Managed
 
-Sources: [SMTP requirements](https://supabase.com/docs/guides/auth/auth-smtp), [redirect configuration](https://supabase.com/docs/guides/auth/redirect-urls).
+Keep the secret key for the next step. The site key is public. Put it in the GitHub Actions variable `PUBLIC_TURNSTILE_SITE_KEY` and rebuild. The static pages only include the widget when that variable is present at build time.
 
-## Gate 4: publish and verify an authorized preview
+You can skip Turnstile and rely on the honeypot plus rate limits. Do that by leaving `TURNSTILE_SECRET_KEY` and `PUBLIC_TURNSTILE_SITE_KEY` unset. Do not put Cloudflare's dummy testing secrets on the live project. The dummy pass secret `1x0000000000000000000000000000000AA` accepts every token.
 
-After the owner approves public preview publication and the account/name are confirmed:
+## 4. Set Pages secrets
 
-1. Review final source and workflow. Ensure `wrangler.jsonc` has no production custom domain/routes and the Worker name is unused or explicitly owned by this project.
-2. Configure scoped CI secrets and enable `CLOUDFLARE_PREVIEW_DEPLOY_ENABLED`.
-3. Run **Build and optional Cloudflare preview** in GitHub Actions, or use a separately authorized reviewed workflow.
-4. Verify the exact commit, build, deployment step, and URL returned by Cloudflare. A successful build with a skipped deploy step is not a deployment.
-5. Open the returned public preview and check every route, including `/work`, `/work/me`, `/work/me/`, `.html` variants, query strings, and an unknown route. Unknown routes should return an appropriate non-success response, not silently serve the homepage.
-6. Complete form/profile checks above. If previewing earlier for appearance review, label it incomplete, do not accept real submissions, and do not describe unresolved features as working.
+Generate two different values, each at least 32 characters:
 
-The daily trigger fetches Meetup data before building and deploys only while enabled. Verify an actual scheduled run and its updated data before relying on it. Clean CI checkouts do not retain earlier uncommitted feed results, so a growing historical archive still needs a separately agreed persistence strategy.
+```sh
+openssl rand -base64 32
+```
 
-## Gate 5: production cutover is a separate decision
+From the repository root, with the real `database_id` already saved in `wrangler.jsonc`:
 
-**Stop until Gates 1-4 pass and the owner approves DNS/custom-domain changes.** This preparation intentionally contains no production-domain deployment configuration.
+```sh
+printf '%s' 'the-first-generated-value' | npx wrangler pages secret put FORM_RATE_LIMIT_SECRET --project-name shecodesokc-review
+printf '%s' 'the-second-generated-value' | npx wrangler pages secret put AUTH_PEPPER --project-name shecodesokc-review
+printf '%s' 'organizer@example.com' | npx wrangler pages secret put ADMIN_EMAILS --project-name shecodesokc-review
+```
 
-- Inventory the current live host, registrar, nameservers, DNSSEC, certificates, redirects, and DNS records. Save a rollback plan and keep the old host operational.
-- Verify domain ownership, the `www` canonical redirect, and the intended Cloudflare account. Workers custom domains require an active Cloudflare zone. Moving nameservers is not merely changing an A record.
-- Preserve MX, SPF, DKIM, DMARC, subdomains, and service-verification records. Coordinate DNSSEC correctly if nameservers change.
-- Deliberately decide how the validated preview becomes production and update reviewed deployment config. Do not attach production DNS to an incomplete preview.
-- Add only approved domains/routes; check propagation, HTTPS, and all critical flows on the real domain, including the exact Supabase redirect.
-- Keep rollback until production notifications, auth delivery, and daily event refresh have been observed successfully.
+`ADMIN_EMAILS` is a comma-separated allowlist of organizer emails, lowercase is fine. Creating an account with one of those emails does not make it an organizer. After that person has signed up, grant admin for that exact row:
 
-See [Workers custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/). If choosing Pages instead, [apex domains require Cloudflare nameservers](https://developers.cloudflare.com/pages/configuration/custom-domains/); that is a different reviewed deployment path.
+```sh
+npx wrangler d1 execute shecodesokc-forms --remote --account-id 654112d81f87fe7574bf151b1e730ddc --command "UPDATE users SET is_admin = 1 WHERE email = 'organizer@example.com'"
+```
 
-## Cost and maintenance checks
+Replace the email with the real organizer address. Apply migration `0004_admin.sql` before this update. To remove access, set `is_admin` back to `0` or remove the email from `ADMIN_EMAILS`. Both have to match. No email-verification secret or binding was added.
 
-Recheck current plans with the owner before purchase or activation:
+If you are using Turnstile:
 
-- [Workers static assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/): static requests are free/unlimited, with no additional asset-storage charge. Dynamic handlers have separate [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/); Paid starts at $5/month.
-- [Supabase Free](https://supabase.com/pricing) can pause after a week of inactivity. Do not promise continuously available profiles on that tier. Pro starts at $25/month.
-- [Formspree](https://formspree.io/plans), if chosen: Free has limited submissions/history and lacks paid export/custom-thank-you features. Do not assume an equivalent newsletter-export workflow is free.
-- [Cloudflare Email Service](https://developers.cloudflare.com/email-service/platform/pricing/), if chosen: verified-destination notifications can be free; arbitrary-recipient transactional sending requires Workers Paid. Sending is Beta. Verify setup and delivery before using it for sign-in mail.
+```sh
+printf '%s' 'the-turnstile-secret-key' | npx wrangler pages secret put TURNSTILE_SECRET_KEY --project-name shecodesokc-review
+```
 
-Assign owners for DNS, billing, credentials, Supabase/email health, form notifications, and scheduled build failures. Remove obsolete Netlify credentials only after cutover and the rollback window.
+Optional webhook notifications (metadata only, no message body) also need `FORM_NOTIFICATION_URL` and `FORM_NOTIFICATION_TOKEN`, and `FORM_NOTIFICATION_MODE` set to `webhook` in `wrangler.jsonc`. The default is `manual`, which means organizers read `/admin` or D1.
 
-## Handoff
+Confirm the names:
 
-Report the exact commit, account/project identities, returned preview/live URLs, actual checks, and remaining blockers. Never include API tokens, service-role keys, SMTP passwords, or database passwords in the handoff document.
+```sh
+npx wrangler pages secret list --project-name shecodesokc-review
+```
 
-Launch status: **local implementation/tests are not deployment evidence; real D1 and notification setup remain unconfigured, forms are disabled, and Supabase/SMTP and DNS still need verification.**
+## 5. Attach the D1 binding to the Pages project
+
+`wrangler pages deploy` uploads the `FORMS_DB` binding from `wrangler.jsonc` when `database_id` is the real id. You can also set it in the dashboard:
+
+Workers & Pages, `shecodesokc-review`, Settings, Functions, D1 database bindings.
+
+- Variable name: `FORMS_DB`
+- Database: `shecodesokc-forms`
+
+Production and Preview should both use this database, or Preview should use a separate database you created on purpose. Do not point Preview at an unrelated existing database.
+
+Plaintext vars (`FORMS_ENABLED`, `FORM_ALLOWED_ORIGINS`, `FORM_NOTIFICATION_MODE`, `FORM_RETENTION_DAYS`) are also in `wrangler.jsonc` and are uploaded on deploy.
+
+## 6. Build and deploy
+
+```sh
+npm ci
+ASTRO_TELEMETRY_DISABLED=1 npm run build
+npx wrangler pages deploy dist --project-name shecodesokc-review --commit-dirty=true
+```
+
+If the widget should appear, export `PUBLIC_TURNSTILE_SITE_KEY` before `npm run build`.
+
+The GitHub workflow `.github/workflows/deploy.yml` builds on push to `main` and deploys only when the repository variable `CLOUDFLARE_PREVIEW_DEPLOY_ENABLED` is exactly `true`. It deploys this same Pages project. It does not create the database or set secrets. Replace `database_id` before that variable is turned on.
+
+Repository secrets used by the workflow:
+
+| Name | Kind | Purpose |
+| --- | --- | --- |
+| `CLOUDFLARE_ACCOUNT_ID` | Secret | `654112d81f87fe7574bf151b1e730ddc` |
+| `CLOUDFLARE_API_TOKEN` | Secret | Token from the table above |
+| `CLOUDFLARE_PREVIEW_DEPLOY_ENABLED` | Variable | `true` only after steps 1 to 5 |
+| `PUBLIC_TURNSTILE_SITE_KEY` | Variable | Public Turnstile site key, optional |
+| `PUBLIC_FORMS_ENABLED` | Variable | Leave unset. Set `false` only to show disabled form buttons again |
+
+`PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_ANON_KEY` are no longer required.
+
+## 7. Check the live site
+
+1. Open https://shecodesokc.com. The yellow "Design preview" banner should be gone, and the form buttons should be usable.
+2. Submit one ask, one job, one volunteer form, the footer newsletter request, and one project at `/share`. Each should say the submission was saved. The project receipt says it is pending and not published.
+3. Open `/admin` while signed in as an `ADMIN_EMAILS` account, or run a query from [docs/organizer-queries.md](docs/organizer-queries.md). Confirm the rows exist. Approve or reject the project there. That does not post it. Then delete those test rows.
+4. Create a personal account at `/work/me`, save a profile, confirm it appears on `/work`, hide it, confirm it disappears, then delete it.
+5. Sign out and sign in again.
+6. If Turnstile is configured, confirm the widget is visible and a submission without it is rejected.
+
+Delete disposable test profiles and submissions when you are done. Newsletter rows are opt-in requests, not an active mailing list.
+
+## Local development
+
+```sh
+npm ci
+ASTRO_TELEMETRY_DISABLED=1 npx astro build
+```
+
+Create `.dev.vars` in the repository root (it is gitignored):
+
+```
+FORM_RATE_LIMIT_SECRET=local-testing-secret-at-least-32-chars!!
+AUTH_PEPPER=local-auth-pepper-at-least-32-characters!!
+ADMIN_EMAILS=member@example.test
+FORM_ALLOWED_ORIGINS=http://localhost:8788,http://127.0.0.1:8788
+```
+
+Apply the local database and start Pages:
+
+```sh
+npx wrangler d1 migrations apply shecodesokc-forms --local
+npx wrangler pages dev dist --port 8788
+```
+
+`FORM_ALLOWED_ORIGINS` in `.dev.vars` overrides the production origins for that local process. Do not put the localhost origins in `wrangler.jsonc`.
+
+To exercise Turnstile locally, use Cloudflare's testing site key `1x00000000000000000000AA` at build time and the matching pass secret only inside `.dev.vars`. Rebuild after setting the site key.
+
+## If something fails
+
+| What you see | What to check |
+| --- | --- |
+| Form says it is unavailable | `FORMS_ENABLED` is `true`, `FORMS_DB` is bound, `FORM_RATE_LIMIT_SECRET` is at least 32 characters, and `FORM_ALLOWED_ORIGINS` lists the exact origin |
+| Account page says accounts are not available | `AUTH_PEPPER` is at least 32 characters and migrations through `0004_admin.sql` were applied |
+| Spam check failed | The Turnstile site key was present at build time, the secret matches that widget, and the hostnames include the site you are on |
+| `/admin` says organizers only | The signed-in email is in `ADMIN_EMAILS` and `users.is_admin` is `1` for that row. Signup alone leaves the flag at `0` |
+| Banner still shows after deploy | Confirm the deployment URL is this commit, then remove a zone Snippet or extra Worker that injects the banner |
+
+## Before deploying the admin change
+
+The database id is already in `wrangler.jsonc`. No new secret or binding is required. Apply `0004_admin.sql` before deploying the commit that reads `users.is_admin`. Until that column exists, account session and `/admin` fail closed.
+
+After the organizer signs up with an address in `ADMIN_EMAILS`, set `is_admin` to `1` with the command in step 4. Signup alone does not open `/admin`. Then deploy `dist/` and `functions/` again. No DNS change is required.

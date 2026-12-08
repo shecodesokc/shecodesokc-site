@@ -1,7 +1,9 @@
 ---
 import { formsEnabled } from '../config/forms';
+import { turnstileSiteKey, turnstileEnabled } from '../config/turnstile';
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
+import Turnstile from '../components/Turnstile.astro';
 import { site } from '../config/site';
 
 interface Props { title?: string; description?: string }
@@ -30,6 +32,7 @@ const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWi
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/fonts/chakra-petch-600.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin />
+    {turnstileEnabled && <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
     <slot name="head" />
   </head>
   <body>
@@ -74,6 +77,7 @@ const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWi
               <li><a href="/work">Members looking for work</a></li>
               <li><a href="/jobs#post">Post a job</a></li>
               <li><a href="/speakers#speak">Give a talk</a></li>
+              <li><a href="/share">Share a project</a></li>
               <li><a href="/volunteer">Volunteer</a></li>
               <li><a href="/sponsor">Sponsor a meetup</a></li>
             </ul>
@@ -89,6 +93,7 @@ const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWi
             <button class="btn btn-pink" type="submit" disabled={!formsEnabled}>Request updates</button>
           </div>
           <label><input type="checkbox" name="consent" value="yes" required /> I want SheCodesOKC newsletter updates.</label>
+          {formsEnabled && <Turnstile id="newsletter-turnstile" />}
           <p class="small" id="newsletter-status">{formsEnabled ? 'Your request is saved for organizer review. Mailing-list enrollment is confirmed separately.' : 'Online newsletter requests are not switched on yet. Follow our Meetup group for updates.'}</p>
         </form>
 

@@ -21,12 +21,12 @@ import Base from '../../layouts/Base.astro';
   </section>
 
   <script>
-    import { supabase, configured, escapeHtml, safeUrl, type WorkProfile } from '../../lib/supabase';
+    import { escapeHtml, safeUrl } from '../../lib/supabase';
 
     const root = document.getElementById('profiles')!;
     const styleLabel: Record<string, string> = { 'in-person': 'In person', hybrid: 'Hybrid', remote: 'Remote', any: 'Open to any setup' };
 
-    function card(p: WorkProfile) {
+    function card(p: { name: string; headline: string; location?: string | null; work_style?: string; looking_for?: string | null; skills?: string | null; contact_email?: string | null; linkedin?: string | null; github?: string | null; website?: string | null }) {
       const initials = p.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
       const links: string[] = [];
       const web = safeUrl(p.website), li = safeUrl(p.linkedin), gh = safeUrl(p.github);
@@ -34,7 +34,7 @@ import Base from '../../layouts/Base.astro';
       if (li) links.push(`<a href="${escapeHtml(li)}" rel="noopener" target="_blank">LinkedIn</a>`);
       if (gh) links.push(`<a href="${escapeHtml(gh)}" rel="noopener" target="_blank">GitHub</a>`);
       if (web) links.push(`<a href="${escapeHtml(web)}" rel="noopener" target="_blank">Website</a>`);
-      const meta = [p.location, styleLabel[p.work_style] ?? ''].filter(Boolean).join(', ');
+      const meta = [p.location, styleLabel[p.work_style ?? ''] ?? ''].filter(Boolean).join(', ');
       return `<article class="person">
         <div class="initials" aria-hidden="true">${escapeHtml(initials)}</div>
         <h3>${escapeHtml(p.name)}</h3>
@@ -47,22 +47,20 @@ import Base from '../../layouts/Base.astro';
     }
 
     async function load() {
-      if (!configured || !supabase) {
-        root.innerHTML = `<p class="empty-note">Profiles aren't switched on yet. An organizer needs to add the Supabase keys (see the README).</p>`;
-        return;
-      }
       try {
-        const { data, error } = await supabase
-          .from('work_profiles')
-          .select('*')
-          .eq('visible', true)
-          .order('updated_at', { ascending: false });
-        if (error) throw error;
-        if (!data?.length) {
+        const response = await fetch('/api/profiles', { headers: { Accept: 'application/json' } });
+        if (response.status === 503) {
+          root.innerHTML = `<p class="empty-note">Profiles aren't switched on yet. An organizer needs to finish the Cloudflare account setup.</p>`;
+          return;
+        }
+        if (!response.ok) throw new Error('load');
+        const data = await response.json();
+        const profiles = data.profiles ?? [];
+        if (!profiles.length) {
           root.innerHTML = `<p class="empty-note">Nobody has added a profile yet. <a href="/work/me">Be the first.</a></p>`;
           return;
         }
-        root.innerHTML = (data as WorkProfile[]).map(card).join('');
+        root.innerHTML = profiles.map(card).join('');
       } catch {
         root.innerHTML = `<p class="empty-note">Couldn't load profiles right now. Try refreshing in a minute.</p>`;
       }

@@ -1,23 +1,22 @@
 {
-  // Source-only preparation. No D1 database or notification service is configured.
-  // Confirm this name is unused in the chosen account before an authorized deploy.
-  "name": "shecodesokc-preview",
+  // Pages project shecodesokc-review (account 654112d81f87fe7574bf151b1e730ddc).
+  // database_id is the live private D1 database shecodesokc-forms.
+  // Secrets are not stored here. See DEPLOY.md.
+  "name": "shecodesokc-review",
   "compatibility_date": "2026-10-29",
-  "workers_dev": true,
-  "main": "worker/forms.mjs",
+  "pages_build_output_dir": "./dist",
   "vars": {
-    "FORMS_ENABLED": "false",
-    "FORM_ALLOWED_ORIGINS": "",
+    "FORMS_ENABLED": "true",
+    "FORM_ALLOWED_ORIGINS": "https://shecodesokc.com,https://shecodesokc-review.pages.dev",
     "FORM_NOTIFICATION_MODE": "manual",
     "FORM_RETENTION_DAYS": "30"
   },
-  "triggers": { "crons": ["*/10 * * * *"] },
-  "assets": {
-    "directory": "./dist",
-    "binding": "ASSETS",
-    "html_handling": "drop-trailing-slash",
-    "run_worker_first": ["/api/forms", "/api/forms/"]
-  }
-  // No real database ID, notification URL, secrets, or production domains here.
-  // See docs/forms-setup.md before adding the FORMS_DB D1 binding or enabling forms.
+  "d1_databases": [
+    {
+      "binding": "FORMS_DB",
+      "database_name": "shecodesokc-forms",
+      "database_id": "95386b12-d60e-4958-b0f2-afd898460a12",
+      "migrations_dir": "worker/migrations"
+    }
+  ]
 }

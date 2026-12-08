@@ -1,0 +1,17 @@
+---
+import { turnstileSiteKey, turnstileEnabled } from '../config/turnstile';
+
+interface Props {
+  id?: string;
+}
+const { id = 'cf-turnstile' } = Astro.props;
+---
+{turnstileEnabled && (
+  <div class="cf-turnstile" id={id} data-sitekey={turnstileSiteKey} data-theme="light"></div>
+)}
+
+<style>
+  .cf-turnstile {
+    margin: 8px 0;
+  }
+</style>

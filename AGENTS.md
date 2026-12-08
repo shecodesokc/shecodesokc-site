@@ -1,6 +1,6 @@
 # Instructions for coding agents
 
-This is the SheCodesOKC website: an Astro static site with Supabase for member profiles and a small Cloudflare Worker for private D1-backed form submissions. Source is prepared, but real form services are unconfigured and disabled by default. Read this whole file before doing anything.
+This is the SheCodesOKC website: an Astro static site with Cloudflare Pages Functions and D1 for forms and member accounts. Read this whole file before doing anything. Deploy steps live in `DEPLOY.md`. Do not deploy, create the database, or set secrets unless that task explicitly authorizes it.
 
 ## If you were asked to deploy
 
@@ -11,7 +11,7 @@ Follow `DEPLOY.md` top to bottom. Source preparation is not deployment authoriza
 - Use Node 24 (see `.nvmrc`). The locked Astro package requires at least Node 22.23.4. `npm ci` to install.
 - `npm run dev` for a local server, `npm run build` to build (it fetches Meetup events first, then runs `astro build`). Output goes to `dist/`.
 - `npm run fetch-events` refreshes `src/data/events.json` on its own.
-- The build must succeed with no Supabase keys set. Pages degrade to a "not switched on yet" notice.
+- The build must succeed with no Cloudflare secrets and no Supabase keys. Account pages show a clear notice when the API is unavailable.
 
 ## Where things live
 
@@ -20,14 +20,14 @@ Follow `DEPLOY.md` top to bottom. Source preparation is not deployment authoriza
 - `src/pages/*.astro`: one file per page. `src/layouts/Base.astro` is the shell with nav and footer.
 - `src/styles/global.css`: all styling. Color tokens at the top.
 - `src/lib/events.ts`: event helpers. `scripts/fetch-events.mjs`: the Meetup iCal fetcher.
-- `src/lib/supabase.ts` and `src/pages/work/*.astro`: the profiles feature. `supabase/schema.sql` and `supabase/migrations/` hold the same SQL.
-- `worker/forms.mjs` and `worker/migrations/`: form POST handling, private D1 schema, notification outbox and cleanup. Setup/limits are in `docs/forms-setup.md`.
-- `wrangler.jsonc`: preview target with static assets and form Worker, but no real D1 binding, credentials or production domains.
+- `src/pages/work/*.astro`: looking-for-work profiles. The browser calls `/api/profiles` and `/api/auth/*`. `src/lib/supabase.ts` still holds the HTML escaping helpers. `supabase/` is unused reference SQL.
+- `worker/forms.mjs`, `worker/projects.mjs`, `worker/accounts.mjs`, `worker/app.mjs`, and `functions/`: form posts, private project submissions, password accounts, sessions, profiles, and the organizer page at `/admin`. `worker/migrations/` is the D1 schema. Setup is in `DEPLOY.md` and `docs/forms-setup.md`.
+- `wrangler.jsonc`: Pages project `shecodesokc-review`, D1 database `shecodesokc-forms`. Secrets are not in the file. Admin is `users.is_admin` plus the `ADMIN_EMAILS` allowlist. Signup does not grant admin.
 - `.github/workflows/deploy.yml`: builds on push and daily; deployment is disabled unless the explicit preview-deploy repository variable is enabled.
 
 ## Rules
 
-- Do not add a CMS, a framework, React, Tailwind, or a backend server. The approved small framework-free form Worker is the only form API; do not expand it into an admin/public-data service without authorization.
+- Do not add a CMS, a framework, React, Tailwind, or a backend server. Forms, password accounts, and the organizer-only `/admin` page are the Pages Functions in `functions/`. Do not add a public read API for submissions.
 - Do not commit `.env`, `node_modules`, `dist`, or any key. The Supabase anon key is public by design; the service role key must never appear in the repo.
 - Keep every page working with JavaScript disabled except `/work` and `/work/me`.
 - No em dashes in user-facing copy. Sentence case for headings.

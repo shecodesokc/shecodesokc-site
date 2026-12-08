@@ -2,7 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import worker, { handleForm, deliverNotification, maintainForms, MAX_BODY_BYTES } from '../worker/forms.mjs';
+import worker from '../worker/app.mjs';
+import { handleForm, deliverNotification, maintainForms } from '../worker/forms.mjs';
+
+// Match the Worker's MAX_BODY_BYTES constant (not exported to avoid Workers runtime errors)
+const MAX_BODY_BYTES = 64 * 1024;
 
 // Tests exercise real SQLite statements in memory, not a deployed D1 service.
 // No outbound network, mail, real credentials, or persistent data are used.
@@ -279,4 +283,40 @@ test('all four source forms use native POST, gated UI and no Netlify attributes'
     assert.ok(!source.includes('data-netlify')); assert.ok(!source.includes('netlify-honeypot'));
   }
   assert.match(readFileSync(new URL('../src/pages/thanks.astro', import.meta.url), 'utf8'), /not a submission receipt/);
+  for (const path of ['src/layouts/Base.astro', 'src/pages/ask.astro', 'src/pages/jobs.astro', 'src/pages/volunteer.astro', 'src/pages/share.astro', 'src/pages/work/index.astro', 'src/pages/work/me.astro']) {
+    const source = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+    assert.ok(!source.includes('Design preview'), path);
+    assert.ok(!source.includes('data-preview-disabled'), path);
+  }
+});
+
+test('turnstile siteverify accepts a real token and rejects a missing or failed token', async t => {
+  const secret = 'real-turnstile-secret-not-the-test-key';
+  const { env, rows } = setup(t, { TURNSTILE_SECRET_KEY: secret });
+  let calls = 0;
+  const okFetch = async (url, init) => {
+    calls += 1;
+    assert.equal(url, 'https://challenges.cloudflare.com/turnstile/v0/siteverify');
+    const body = new URLSearchParams(init.body);
+    assert.equal(body.get('secret'), secret);
+    assert.equal(body.get('response'), 'token-from-widget');
+    assert.equal(body.get('remoteip'), '192.0.2.10');
+    return new Response(JSON.stringify({ success: true }), { status: 200 });
+  };
+  assert.equal((await handleForm(request('ask', { 'cf-turnstile-response': 'token-from-widget' }), env, {}, NOW, okFetch)).status, 201);
+  assert.equal(calls, 1);
+  assert.equal(rows().length, 1);
+  assert.ok(!rows()[0].fields_json.includes('token-from-widget'));
+  const failed = await handleForm(request('ask', { 'cf-turnstile-response': 'bad-token', message: 'Different question' }), env, {}, NOW, async () => new Response(JSON.stringify({ success: false }), { status: 200 }));
+  assert.equal(failed.status, 400);
+  const missing = await handleForm(request('ask', { message: 'Another question' }), env, {}, NOW, async () => { throw new Error('siteverify must not run without a token'); });
+  assert.equal(missing.status, 400);
+  assert.equal(rows().length, 1);
+});
+
+test('the official Turnstile testing secret does not call the network', async t => {
+  const { env, rows } = setup(t, { TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA' });
+  const response = await handleForm(request('newsletter', { 'cf-turnstile-response': 'local-token', email: 'turnstile@example.test' }), env, {}, NOW, () => { throw new Error('network'); });
+  assert.equal(response.status, 201);
+  assert.equal(rows().length, 1);
 });

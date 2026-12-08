@@ -1,0 +1,73 @@
+---
+import Base from '../layouts/Base.astro';
+import { formsEnabled } from '../config/forms';
+import Turnstile from '../components/Turnstile.astro';
+---
+<Base title="Share your project" description="Send SheCodesOKC a project to review. It stays private until an organizer approves it.">
+  <section class="section" style="padding-bottom: 24px">
+    <div class="wrap">
+      <h1>Share your project</h1>
+      <p class="lede">Tell us what you built. An organizer reviews each submission before it can be featured. Sending this form does not post it on the site or on social media.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 24px">
+    <div class="wrap">
+      <form class="form" name="project" method="POST" action="/api/projects" aria-describedby="project-status">
+        <p class="hidden" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label></p>
+        <p id="project-status">{formsEnabled ? 'Submissions are saved as pending and stay private until an organizer approves or rejects them. Approval does not publish the project.' : 'Online project submissions are not switched on yet. Please contact the organizers through Techlahoma Slack.'}</p>
+
+        <div class="field">
+          <label for="name">Your name</label>
+          <input id="name" name="name" required maxlength="80" autocomplete="name" />
+        </div>
+
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" required maxlength="254" autocomplete="email" />
+          <span class="hint">Organizers use this only to reply. It is not shown on the site.</span>
+        </div>
+
+        <div class="field">
+          <label for="title">Project title</label>
+          <input id="title" name="title" required maxlength="120" />
+        </div>
+
+        <div class="field">
+          <label for="link">Project link</label>
+          <input id="link" name="link" type="url" required maxlength="1000" placeholder="https://" />
+        </div>
+
+        <div class="field">
+          <label for="description">Description</label>
+          <textarea id="description" name="description" required maxlength="280" aria-describedby="description-count" placeholder="What it does, in a short note."></textarea>
+          <span class="hint" id="description-count">280 characters maximum.</span>
+        </div>
+
+        <div class="field">
+          <label for="screenshot">Screenshot link (optional)</label>
+          <input id="screenshot" name="screenshot" type="url" maxlength="1000" placeholder="https://" />
+          <span class="hint">Paste an https link to a screenshot. This form saves the link and does not upload a file.</span>
+        </div>
+
+        <div class="field">
+          <label for="social">Social handle (optional)</label>
+          <input id="social" name="social" maxlength="40" placeholder="@name" autocomplete="off" />
+        </div>
+
+        <label><input type="checkbox" name="consent" value="yes" required /> I agree SheCodesOKC organizers may feature this project after review.</label>
+        {formsEnabled && <Turnstile id="project-turnstile" />}
+        <div><button class="btn btn-pink" type="submit" disabled={!formsEnabled}>Share project</button></div>
+      </form>
+      <script>
+        const box = document.getElementById('description');
+        const count = document.getElementById('description-count');
+        if (box && count) {
+          const update = () => { count.textContent = `${box.value.length} / 280`; };
+          box.addEventListener('input', update);
+          update();
+        }
+      </script>
+    </div>
+  </section>
+</Base>
