@@ -7,7 +7,7 @@ const DAY = 86_400_000;
 const allowedFields = new Set(['name', 'email', 'title', 'link', 'description', 'screenshot', 'social', 'consent', 'website', 'cf-turnstile-response']);
 
 function page(status, title, message, extraHeaders = {}) {
-  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | SheCodesOKC</title><style>body{font:18px/1.6 system-ui,sans-serif;background:#fffaf7;color:#242033;max-width:44rem;margin:8vh auto;padding:1.5rem}a{color:#723255}h1{line-height:1.2}p{margin:1.5rem 0}</style><main><h1>${title}</h1><p>${message}</p><p>Use your browser's Back button to review your entries, or <a href="/share">return to the form</a>.</p></main></html>`, {
+  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | SheCodesOKC</title><style>body{background:#0B0B0F;color:#B9B5C1;font:16px/1.6 system-ui,sans-serif;max-width:44rem;margin:8vh auto;padding:1.5rem}h1{color:#fff;line-height:1.15}a{color:#FF6CAC}a:focus-visible{outline:3px solid #F2B705;outline-offset:3px}p{margin:1.5rem 0}</style><main><h1>${title}</h1><p>${message}</p><p>Use your browser's Back button to review your entries, or <a href="/share">return to the form</a>.</p></main></html>`, {
     status,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',

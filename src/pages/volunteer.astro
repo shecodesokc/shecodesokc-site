@@ -24,7 +24,7 @@ const roles = [
     <div class="wrap">
       <div class="people">
         {roles.map((r) => (
-          <article class="person">
+          <article class="person card reveal">
             <h3 style="margin-top:0">{r.name}</h3>
             <p class="sub">{r.time}</p>
             <p class="body">{r.what}</p>
@@ -36,8 +36,8 @@ const roles = [
 
   <section class="section tint" id="signup">
     <div class="wrap">
-      <div class="section-head"><h2>Put your hand up</h2></div>
-      <form class="form" name="volunteer" method="POST" action="/api/forms" aria-describedby="volunteer-status">
+      <div class="section-head reveal"><h2>Put your hand up</h2></div>
+      <form class="form form-card reveal reveal--scale" name="volunteer" method="POST" action="/api/forms" aria-describedby="volunteer-status">
         <input type="hidden" name="form-name" value="volunteer" />
         <p class="hidden" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label></p>
         <p id="volunteer-status">{formsEnabled ? 'Submissions are saved for organizer review. Please do not include sensitive information.' : 'Online volunteer submissions are not switched on yet. Please contact the organizers through Techlahoma Slack.'}</p>

@@ -13,7 +13,7 @@ import Turnstile from '../components/Turnstile.astro';
 
   <section class="section" style="padding-top: 24px">
     <div class="wrap">
-      <form class="form" name="project" method="POST" action="/api/projects" aria-describedby="project-status">
+      <form class="form form-card reveal reveal--scale" name="project" method="POST" action="/api/projects" aria-describedby="project-status">
         <p class="hidden" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label></p>
         <p id="project-status">{formsEnabled ? 'Submissions are saved as pending and stay private until an organizer approves or rejects them. Approval does not publish the project.' : 'Online project submissions are not switched on yet. Please contact the organizers through Techlahoma Slack.'}</p>
 

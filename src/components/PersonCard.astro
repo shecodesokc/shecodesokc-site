@@ -8,12 +8,13 @@ interface Props {
   links?: { linkedin?: string; github?: string; website?: string };
   featured?: boolean;
   badge?: string;
+  revealIndex?: number;
   thumbnail?: { src: string; href: string; alt: string };
 }
-const { name, sub, photo, links, featured = false, badge, thumbnail } = Astro.props;
+const { name, sub, photo, links, featured = false, badge, revealIndex, thumbnail } = Astro.props;
 const initials = name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
 ---
-<article class:list={['person', { featured }]}>
+<article class:list={['person', 'card', 'reveal', { featured, 'reveal--scale': featured }]} style={revealIndex === undefined ? undefined : `--i:${revealIndex}`}>
   {badge && <span class="badge">{badge}</span>}
   {thumbnail ? <RecordingThumbnail {...thumbnail} /> : photo ? <img class="photo" src={photo} alt="" width="72" height="72" loading="lazy" /> : <div class="initials" aria-hidden="true">{initials}</div>}
   <h3>{name}</h3>

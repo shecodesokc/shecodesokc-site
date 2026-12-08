@@ -13,7 +13,7 @@ import Base from '../../layouts/Base.astro';
     <div class="wrap account-forms">
       <div id="account-unavailable" class="notice hidden">Accounts aren't switched on yet. An organizer needs to finish the Cloudflare setup in DEPLOY.md.</div>
 
-      <form id="signup" class="form" method="POST" action="/api/auth/signup">
+      <form id="signup" class="form form-card reveal reveal--scale" method="POST" action="/api/auth/signup">
         <h2>Create an account</h2>
         <div class="field">
           <label for="signup-email">Email</label>
@@ -28,7 +28,7 @@ import Base from '../../layouts/Base.astro';
         <div id="signup-status" class="notice hidden" role="status"></div>
       </form>
 
-      <form id="signin" class="form" method="POST" action="/api/auth/signin">
+      <form id="signin" class="form form-card reveal" method="POST" action="/api/auth/signin">
         <h2>Sign in</h2>
         <div class="field">
           <label for="signin-email">Email</label>
@@ -42,7 +42,7 @@ import Base from '../../layouts/Base.astro';
         <div id="signin-status" class="notice hidden" role="status"></div>
       </form>
 
-      <form id="profile" class="form hidden" method="POST" action="/api/profiles/me">
+      <form id="profile" class="form form-card hidden" method="POST" action="/api/profiles/me">
         <div class="notice" style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center">
           <span>Signed in as <strong id="who"></strong></span>
           <span style="display:flex; gap:8px; flex-wrap:wrap">

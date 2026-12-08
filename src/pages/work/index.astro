@@ -35,7 +35,7 @@ import Base from '../../layouts/Base.astro';
       if (gh) links.push(`<a href="${escapeHtml(gh)}" rel="noopener" target="_blank">GitHub</a>`);
       if (web) links.push(`<a href="${escapeHtml(web)}" rel="noopener" target="_blank">Website</a>`);
       const meta = [p.location, styleLabel[p.work_style ?? ''] ?? ''].filter(Boolean).join(', ');
-      return `<article class="person">
+      return `<article class="person card">
         <div class="initials" aria-hidden="true">${escapeHtml(initials)}</div>
         <h3>${escapeHtml(p.name)}</h3>
         <p class="sub">${escapeHtml(p.headline)}</p>

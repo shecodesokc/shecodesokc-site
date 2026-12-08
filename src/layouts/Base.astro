@@ -1,6 +1,7 @@
 ---
 import { formsEnabled } from '../config/forms';
-import { turnstileSiteKey, turnstileEnabled } from '../config/turnstile';
+import { turnstileEnabled } from '../config/turnstile';
+import '../styles/theme.css';
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 import Turnstile from '../components/Turnstile.astro';
@@ -17,19 +18,27 @@ const nav = [
   ['/jobs', 'Jobs'],
   ['/ask', 'Ask us'],
 ];
-const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWith(href) || (href === '/jobs' && path.startsWith('/work')));
+const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`);
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/favicon-180.png" sizes="180x180" />
+    <link rel="preload" href="/fonts/chakra-petch-700.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/chakra-petch-600.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin />
     {turnstileEnabled && <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
@@ -38,15 +47,16 @@ const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWi
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="site-header">
-      <div class="wrap">
+      <div class="wrap header-bar">
         <a class="brand" href="/" aria-label="SheCodesOKC home"><Logo /></a>
-        <button class="nav-toggle" aria-expanded="false" aria-controls="nav">Menu</button>
         <nav class="nav" id="nav" aria-label="Main">
           {nav.map(([href, label]) => (
             <a href={href} aria-current={isCurrent(href) ? 'page' : undefined}>{label}</a>
           ))}
-          <a class="btn btn-pink btn-small" href={site.meetup} target="_blank" rel="noopener">Join on Meetup</a>
+          <a class="btn btn-pink btn-small nav-share" href="/share">Share your project</a>
         </nav>
+        <a class="btn btn-pink btn-small header-cta" href="/share">Share your project</a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
       </div>
     </header>
 
@@ -59,14 +69,15 @@ const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWi
         <div class="cols">
           <div>
             <a class="brand" href="/" aria-label="SheCodesOKC home"><Logo /></a>
-            <p style="margin-top:16px; color: rgba(255,255,255,0.8)">{site.description}</p>
-            <p style="margin:0; color: rgba(255,255,255,0.8)">A <a href={site.techlahoma}>Techlahoma</a> user group. Everyone at our events follows the <a href={site.codeOfConduct}>code of conduct</a>.</p>
+            <p class="footer-copy">{site.description}</p>
+            <p class="footer-copy">A <a href={site.techlahoma}>Techlahoma</a> user group. Everyone at our events follows the <a href={site.codeOfConduct}>code of conduct</a>.</p>
           </div>
           <div>
             <h3>Find us</h3>
             <ul>
               <li><a href={site.meetup}>Meetup</a></li>
               <li><a href={site.slack}>Slack ({site.slackChannel})</a></li>
+              <li><a href={site.linkedin} rel="noopener" aria-label="SheCodesOKC on LinkedIn">LinkedIn</a></li>
               <li><a href={site.youtube}>Talk recordings on YouTube</a></li>
               <li><a href={site.github}>GitHub</a></li>
             </ul>
@@ -109,9 +120,23 @@ const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWi
         toggle.addEventListener('click', () => {
           const open = nav.classList.toggle('open');
           toggle.setAttribute('aria-expanded', String(open));
+          toggle.textContent = open ? 'Close' : 'Menu';
         });
-        // Hide the mobile links only after their menu control is ready.
-        document.documentElement.classList.add('js');
+      }
+    </script>
+    <script is:inline>
+      const revealEls = document.querySelectorAll('.reveal');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+        revealEls.forEach((el) => el.classList.add('is-in'));
+      } else {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add('is-in');
+            io.unobserve(entry.target);
+          });
+        }, { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
+        revealEls.forEach((el) => io.observe(el));
       }
     </script>
   </body>

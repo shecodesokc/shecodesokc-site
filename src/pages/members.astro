@@ -23,7 +23,7 @@ const when = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', year: '
 
   <section class="section" style="padding-top: 24px">
     <div class="wrap">
-      <div class="section-head"><h2>Members of the month</h2></div>
+      <div class="section-head reveal"><h2>Members of the month</h2></div>
       <div class="people">
         {awards.map((m, i) => (
           <PersonCard
@@ -43,7 +43,7 @@ const when = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', year: '
 
   <section class="section tint">
     <div class="wrap">
-      <div class="section-head">
+      <div class="section-head reveal">
         <h2>Member spotlights</h2>
         <p>Know someone we should feature? <a href="/ask?topic=idea">Tell us</a>.</p>
       </div>

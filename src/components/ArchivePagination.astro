@@ -25,11 +25,12 @@ const { page, totalPages, position } = Astro.props;
     min-width: 44px;
     min-height: 44px;
     padding: 8px 12px;
-    border: 1px solid var(--lilac-line);
-    border-radius: var(--radius);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-pill);
     font-weight: 700;
     text-decoration: none;
+    color: var(--text);
   }
-  .archive-pagination a[aria-current='page'] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-  .archive-pagination a:hover { border-color: var(--pink-deep); }
+  .archive-pagination a[aria-current='page'] { background: var(--pink-light); border-color: var(--pink-light); color: var(--bg); }
+  .archive-pagination a:hover { border-color: var(--pink-light); color: var(--text); }
 </style>

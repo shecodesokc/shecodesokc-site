@@ -14,7 +14,7 @@ import Turnstile from '../components/Turnstile.astro';
 
   <section class="section" style="padding-top: 24px" id="sponsor">
     <div class="wrap">
-      <form class="form" name="ask" method="POST" action="/api/forms" aria-describedby="ask-status">
+      <form class="form form-card reveal reveal--scale" name="ask" method="POST" action="/api/forms" aria-describedby="ask-status">
         <input type="hidden" name="form-name" value="ask" />
         <p class="hidden" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label></p>
         <p id="ask-status">{formsEnabled ? 'Submissions are saved for organizer review. Please do not include sensitive information.' : 'Online submissions are not switched on yet. Please contact us through Techlahoma Slack below.'}</p>
