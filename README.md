@@ -9,7 +9,7 @@ The SheCodesOKC website. Static site built with [Astro](https://astro.build) and
 | Page | What it is | Where the content comes from |
 |---|---|---|
 | `/` | Hero with the next meetup, ways to connect, member of the month, other Techlahoma events | `src/config/site.ts` + the pieces below |
-| `/events` | Our upcoming and past events, plus upcoming events from other Techlahoma groups | Meetup iCal feeds, pulled at build time |
+| `/events` | Our upcoming and past events, plus upcoming events from every Techlahoma group | Techlahoma Pro network, pulled at build time |
 | `/speakers` | Past talks with video/slide links, and a "give a talk" call to action | `src/content/speakers/*.md` |
 | `/members` | SheCodesOKC members who were named Techlahoma Member of the Month | `src/content/members/*.md` |
 | `/work` | Public list of members looking for work | D1 table `work_profiles` via `/api/profiles` |
@@ -51,7 +51,7 @@ Build and browser checks, all four form deliveries, profile create/edit/hide/del
 
 Everything below is a text file. Edit on GitHub.com directly if you don't want to clone.
 
-**Links, organizers, sponsors, which Meetup groups show up:** `src/config/site.ts`. To add a Techlahoma group to the Events page, add its Meetup slug (the part after `meetup.com/`) to the `groups` list. All of them are listed at [meetup.com/pro/techlahoma](https://www.meetup.com/pro/techlahoma).
+**Links, organizers, sponsors, and our Meetup group:** `src/config/site.ts`. The Events page shows every Techlahoma group. Those groups are discovered from the [Techlahoma Pro network](https://www.meetup.com/pro/techlahoma), not from a fixed list in the config.
 
 **A new speaker:** add `src/content/speakers/2026-11-firstname-lastname.md`:
 
@@ -121,6 +121,6 @@ npm run dev
 
 ## How events work
 
-`scripts/fetch-events.mjs` downloads each group's public iCal feed (`meetup.com/<slug>/events/ical/`), which needs no API key or Meetup Pro access. It merges new events into `src/data/events.json`, keeping about 18 months of history from the data present in that build. The original sample events are preserved outside the production data source in `docs/examples/events.sample.json`. Production starts with an empty event list rather than publishing unverified dates. A successful fetch supplies real events; if no feed can be reached and no verified events have been saved, the site shows its empty states. The current workflow does not commit refreshed event data, so growing history between clean CI builds still needs a persistence strategy.
+`scripts/fetch-events.mjs` loads events for every group in the Techlahoma Pro network. It reads the public network page and each member group's events page (the `__NEXT_DATA__` those pages include), and it asks Meetup's public `gql2` endpoint for the member list when that endpoint answers. No API key is required. A group's iCal feed is only a fallback. Events are merged into `src/data/events.json` by event id, keeping about 18 months of history. Locations include the city, such as OKC, Tulsa, or Online. If Meetup cannot be reached or nothing comes back, the saved file is left as it is and the build continues.
 
-If you ever want richer data (RSVP counts, photos), Techlahoma's Meetup Pro network does include API access; that would be a small change to the fetch script.
+The original sample events stay in `docs/examples/events.sample.json`, outside the production data. A daily GitHub Actions schedule rebuilds and deploys production so new events show up without a pull request. That job does not commit `events.json`. A laptop build without a network uses the last saved file.

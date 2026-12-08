@@ -1,4 +1,4 @@
-// Edit this file to change links, organizers, and which Meetup groups appear on the Events page.
+// Edit this file to change links and organizers. Meetup events come from the whole Techlahoma Pro network.
 
 export const site = {
   name: 'SheCodesOKC',
@@ -24,15 +24,10 @@ export const site = {
   ],
 };
 
-// Meetup groups whose public iCal feed is pulled in at build time.
-// The first entry is our own group. Add any Techlahoma group by its meetup.com slug
-// (the part after meetup.com/). Find them all at https://www.meetup.com/pro/techlahoma
+// Our own Meetup group. Other events are discovered from every Techlahoma group
+// at build time (https://www.meetup.com/pro/techlahoma), not from a fixed list here.
 export const groups = [
   { slug: 'shecodesokc', name: 'SheCodesOKC', self: true },
-  { slug: 'oklahoma-city-techlahoma', name: 'Techlahoma Foundation' },
-  { slug: 'okcwebdevs', name: 'OKC Web Devs' },
-  { slug: 'Tulsa-Web-Devs', name: 'Tulsa Web Devs' },
-  { slug: 'tulsa-data-science-meetup', name: 'Tulsa Data Science' },
 ];
 
 export const timeZone = 'America/Chicago';

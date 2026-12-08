@@ -19,11 +19,11 @@ Follow `DEPLOY.md` top to bottom. Source preparation is not deployment authoriza
 - `src/content/{speakers,members,jobs}/*.md`: content. Schemas in `src/content.config.ts`.
 - `src/pages/*.astro`: one file per page. `src/layouts/Base.astro` is the shell with nav and footer.
 - `src/styles/global.css`: all styling. Color tokens at the top.
-- `src/lib/events.ts`: event helpers. `scripts/fetch-events.mjs`: the Meetup iCal fetcher.
+- `src/lib/events.ts`: event helpers. `scripts/fetch-events.mjs`: Techlahoma Pro network events, with iCal as a fallback.
 - `src/pages/work/*.astro`: looking-for-work profiles. The browser calls `/api/profiles` and `/api/auth/*`. `src/lib/supabase.ts` still holds the HTML escaping helpers. `supabase/` is unused reference SQL.
 - `worker/forms.mjs`, `worker/projects.mjs`, `worker/accounts.mjs`, `worker/app.mjs`, and `functions/`: form posts, private project submissions, password accounts, sessions, profiles, and the organizer page at `/admin`. `worker/migrations/` is the D1 schema. Setup is in `DEPLOY.md` and `docs/forms-setup.md`.
 - `wrangler.jsonc`: Pages project `shecodesokc-review`, D1 database `shecodesokc-forms`. Secrets are not in the file. Admin is `users.is_admin` plus the `ADMIN_EMAILS` allowlist. Signup does not grant admin.
-- `.github/workflows/deploy.yml`: builds on push and daily; deployment is disabled unless the explicit preview-deploy repository variable is enabled.
+- `.github/workflows/deploy.yml`: preview deploy on pull requests; production deploy on push to main, a daily 11:00 UTC schedule, and a manual run. The build refreshes events into the deploy and does not commit `src/data/events.json`.
 
 ## Rules
 

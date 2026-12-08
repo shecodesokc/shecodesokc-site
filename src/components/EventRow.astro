@@ -3,7 +3,8 @@ import { day, month, weekday, time, venueName, type MeetupEvent } from '../lib/e
 import { groups } from '../config/site';
 interface Props { event: MeetupEvent; past?: boolean; showGroup?: boolean; revealIndex?: number }
 const { event, past = false, showGroup = false, revealIndex } = Astro.props;
-const isSelf = groups.find((g) => g.slug === event.group)?.self;
+const selfSlug = (groups.find((g) => g.self)?.slug ?? '').toLowerCase();
+const isSelf = event.group.toLowerCase() === selfSlug;
 ---
 <li class:list={['event', 'reveal', { past }]} style={revealIndex === undefined ? undefined : `--i:${revealIndex}`}>
   <div class="when" aria-hidden="true">

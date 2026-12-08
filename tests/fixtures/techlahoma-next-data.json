@@ -1,0 +1,166 @@
+{
+  "props": {
+    "pageProps": {
+      "__APOLLO_STATE__": {
+        "Group:1": {
+          "__typename": "Group",
+          "id": "1",
+          "name": "Tulsa Game Developers",
+          "urlname": "Tulsa-Game-Developers",
+          "city": "Tulsa",
+          "state": "OK",
+          "timezone": "America/Chicago"
+        },
+        "Group:2": {
+          "__typename": "Group",
+          "id": "2",
+          "name": "OKC LUGnuts",
+          "urlname": "OKC-LUGnuts",
+          "city": "Oklahoma City",
+          "state": "OK",
+          "timezone": "America/Chicago"
+        },
+        "Group:3": {
+          "__typename": "Group",
+          "id": "3",
+          "name": "SheCodesOKC",
+          "urlname": "SheCodesOKC",
+          "city": "Oklahoma City",
+          "state": "OK",
+          "timezone": "America/Chicago"
+        },
+        "Venue:10": {
+          "__typename": "Venue",
+          "id": "10",
+          "name": "Rayzor Hall",
+          "address": "3155 E 5th Pl, Tulsa, OK",
+          "city": "Tulsa",
+          "state": "OK"
+        },
+        "Venue:11": {
+          "__typename": "Venue",
+          "id": "11",
+          "name": "Online event",
+          "address": "",
+          "city": "",
+          "state": ""
+        },
+        "Venue:12": {
+          "__typename": "Venue",
+          "id": "12",
+          "name": "Cap City Coffee",
+          "city": "Oklahoma City",
+          "state": "OK"
+        },
+        "Event:100": {
+          "__typename": "Event",
+          "id": "100",
+          "title": "December hangout",
+          "eventUrl": "https://www.meetup.com/tulsa-game-developers/events/100/",
+          "description": "Join us in <b>Tulsa</b> for the monthly hangout.",
+          "dateTime": "2026-12-10T18:00:00-06:00",
+          "endTime": "2026-12-10T20:00:00-06:00",
+          "eventType": "PHYSICAL",
+          "isOnline": false,
+          "status": "ACTIVE",
+          "group": { "__ref": "Group:1" },
+          "venue": { "__ref": "Venue:10" }
+        },
+        "Event:101": {
+          "__typename": "Event",
+          "id": "101",
+          "title": "VIRTUAL Monthly open source meeting",
+          "eventUrl": "https://www.meetup.com/okc-lugnuts/events/101/",
+          "description": "Bring questions.",
+          "dateTime": "2026-12-11T19:00:00-06:00",
+          "endTime": "2026-12-11T22:00:00-06:00",
+          "eventType": "ONLINE",
+          "isOnline": true,
+          "status": "ACTIVE",
+          "group": { "__ref": "Group:2" },
+          "venue": { "__ref": "Venue:11" }
+        },
+        "Event:102": {
+          "__typename": "Event",
+          "id": "102",
+          "title": "SheCodesOKC meetup",
+          "eventUrl": "https://www.meetup.com/shecodesokc/events/102/",
+          "description": "Our own meetup.",
+          "dateTime": "2026-12-15T18:00:00-06:00",
+          "endTime": "2026-12-15T20:00:00-06:00",
+          "eventType": "PHYSICAL",
+          "isOnline": false,
+          "status": "ACTIVE",
+          "group": { "__ref": "Group:3" },
+          "venue": { "__ref": "Venue:12" }
+        },
+        "Event:103": {
+          "__typename": "Event",
+          "id": "103",
+          "title": "Cancelled planning night",
+          "eventUrl": "https://www.meetup.com/tulsa-game-developers/events/103/",
+          "description": "This was cancelled.",
+          "dateTime": "2026-12-18T18:00:00-06:00",
+          "endTime": null,
+          "eventType": "PHYSICAL",
+          "isOnline": false,
+          "status": "CANCELLED",
+          "group": { "__ref": "Group:1" },
+          "venue": { "__ref": "Venue:10" }
+        },
+        "Event:105": {
+          "__typename": "Event",
+          "id": "105",
+          "title": "Notes night",
+          "eventUrl": "https://www.meetup.com/tulsa-game-developers/events/105/",
+          "description": "Short notes.",
+          "dateTime": "2026-11-12T18:00:00-06:00",
+          "endTime": "2026-11-12T20:00:00-06:00",
+          "eventType": "PHYSICAL",
+          "isOnline": false,
+          "status": "PAST",
+          "group": { "__ref": "Group:1" },
+          "venue": { "__ref": "Venue:10" }
+        },
+        "Group:1.events({\"first\":30})": {
+          "__typename": "GroupEventConnection",
+          "totalCount": 2,
+          "pageInfo": { "__typename": "PageInfo", "hasNextPage": false, "endCursor": "MTAw" },
+          "edges": [
+            { "__typename": "EventEdge", "node": { "__ref": "Event:100" } },
+            { "__typename": "EventEdge", "node": { "__ref": "Event:103" } }
+          ]
+        }
+      },
+      "SEOData": {
+        "events": [
+          {
+            "__typename": "Event",
+            "id": "100",
+            "title": "December hangout",
+            "dateTime": "2026-12-10T18:00:00-06:00",
+            "endTime": "2026-12-10T20:00:00-06:00",
+            "description": "Join us in <b>Tulsa</b> for the monthly hangout.",
+            "eventType": "PHYSICAL",
+            "eventUrl": "https://www.meetup.com/tulsa-game-developers/events/100/",
+            "isOnline": false,
+            "status": "ACTIVE",
+            "group": {
+              "__typename": "Group",
+              "name": "Tulsa Game Developers",
+              "urlname": "Tulsa-Game-Developers",
+              "city": "Tulsa",
+              "state": "OK"
+            },
+            "venue": {
+              "__typename": "Venue",
+              "name": "Rayzor Hall",
+              "city": "Tulsa",
+              "state": "OK"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
