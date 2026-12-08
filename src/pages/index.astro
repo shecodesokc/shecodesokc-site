@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import EventRow from '../components/EventRow.astro';
 import PersonCard from '../components/PersonCard.astro';
 import Logo from '../components/Logo.astro';
-import { site } from '../config/site';
+import { site, timeZone } from '../config/site';
 import { nextEvent, othersUpcoming, day, month, weekday, time, venueName } from '../lib/events';
 import { getCollection, render } from 'astro:content';
 
@@ -13,7 +13,11 @@ const featuredMembers = await Promise.all(members.slice(0, 3).map(async (member)
   Content: (await render(member)).Content,
 })));
 const memberMonth = (date: Date) => date.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const upcomingOthers = othersUpcoming.slice(0, 4);
+const monthKey = (iso: string) => new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: 'numeric' }).format(new Date(iso));
+const currentMonth = monthKey(new Date().toISOString());
+const thisMonth = othersUpcoming.filter((e) => monthKey(e.start) === currentMonth);
+const soon = othersUpcoming.filter((e) => new Date(e.start).getTime() <= Date.now() + 60 * 24 * 60 * 60 * 1000);
+const upcomingOthers = thisMonth.length ? thisMonth : soon;
 ---
 <Base>
   <section class="hero" aria-labelledby="hero-title">

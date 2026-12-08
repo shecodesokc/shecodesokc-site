@@ -6,7 +6,6 @@ import { ourUpcoming, ourPast, othersUpcoming, fetchedAt, fullDate } from '../li
 
 const selfSlug = groups.find((g) => g.self)?.slug ?? 'shecodesokc';
 const icalUrl = `https://www.meetup.com/${selfSlug}/events/ical/`;
-const otherGroups = groups.filter((g) => !g.self);
 ---
 <Base title="Events" description="Upcoming SheCodesOKC meetups and events from other Techlahoma groups in Oklahoma.">
   <section class="section" style="padding-bottom: 24px">
@@ -35,7 +34,7 @@ const otherGroups = groups.filter((g) => !g.self);
     <div class="wrap">
       <div class="section-head reveal">
         <h2>Other Techlahoma groups</h2>
-        <p>Free meetups across Oklahoma. We show {otherGroups.map((g) => g.name).join(', ')}.</p>
+        <p>We show events from every Techlahoma group across Oklahoma.</p>
       </div>
       {othersUpcoming.length ? (
         <ul class="events">{othersUpcoming.map((e) => <EventRow event={e} showGroup />)}</ul>

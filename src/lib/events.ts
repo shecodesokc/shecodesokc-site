@@ -15,7 +15,8 @@ export type MeetupEvent = {
 };
 
 const now = Date.now();
-const selfSlug = groups.find((g) => g.self)?.slug ?? 'shecodesokc';
+const selfSlug = (groups.find((g) => g.self)?.slug ?? 'shecodesokc').toLowerCase();
+const isOurs = (event: MeetupEvent) => event.group.toLowerCase() === selfSlug;
 
 export const allEvents: MeetupEvent[] = data.events;
 export const fetchedAt = data.fetchedAt;
@@ -23,9 +24,9 @@ export const fetchedAt = data.fetchedAt;
 export const upcoming = allEvents.filter((e) => new Date(e.end ?? e.start).getTime() >= now);
 export const past = allEvents.filter((e) => new Date(e.end ?? e.start).getTime() < now).reverse();
 
-export const ourUpcoming = upcoming.filter((e) => e.group === selfSlug);
-export const ourPast = past.filter((e) => e.group === selfSlug);
-export const othersUpcoming = upcoming.filter((e) => e.group !== selfSlug);
+export const ourUpcoming = upcoming.filter(isOurs);
+export const ourPast = past.filter(isOurs);
+export const othersUpcoming = upcoming.filter((e) => !isOurs(e));
 
 export const nextEvent = ourUpcoming[0] ?? null;
 

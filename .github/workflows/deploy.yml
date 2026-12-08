@@ -2,7 +2,9 @@
 #
 # - Pull request from a branch in this repository: test, build, deploy a
 #   preview to <branch>.shecodesokc-review.pages.dev, and comment the URL.
-# - Push to main (a merged PR): test, build, deploy to production.
+# - Push to main (a merged PR), a daily schedule, or a manual run on main:
+#   test, build, deploy to production. The build refreshes Meetup events into
+#   the deploy artifact and does not commit src/data/events.json.
 # - Pull requests from forks never receive secrets, so they get the checks in
 #   check.yml but no preview deploy. A maintainer can push the branch here.
 #
@@ -17,6 +19,9 @@ on:
     types: [opened, synchronize, reopened]
   push:
     branches: [main]
+  schedule:
+    # 11:00 UTC daily. The job only deploys; it does not commit events.json.
+    - cron: '0 11 * * *'
   workflow_dispatch:
 
 permissions:
@@ -81,7 +86,7 @@ jobs:
 
   production:
     name: Production deploy
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
