@@ -15,7 +15,7 @@ const schemas = {
   newsletter: { email: [1, 254], consent: [1, 3] },
 };
 const topics = ['question', 'speak', 'sponsor', 'idea', 'other'];
-const roles = ['Greeter', 'A/V helper', 'Speaker wrangler', 'Social and Slack', 'Co-organizer', 'not sure'];
+const roles = ['Greeter', 'A/V helper', 'Speaker wrangler', 'Social and Slack', 'Video and livestream', 'not sure'];
 const encoder = new TextEncoder();
 
 function page(status, title, message, path = '/', extraHeaders = {}) {

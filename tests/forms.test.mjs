@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import worker from '../worker/app.mjs';
-import { handleForm, deliverNotification, maintainForms } from '../worker/forms.mjs';
+import { handleForm, deliverNotification, maintainForms, validateForm } from '../worker/forms.mjs';
 
 // Match the Worker's MAX_BODY_BYTES constant (not exported to avoid Workers runtime errors)
 const MAX_BODY_BYTES = 64 * 1024;
@@ -273,6 +273,32 @@ test('unconfigured notifications never make network requests; routing preserves 
   assert.equal(await (await worker.fetch(new Request(`${ORIGIN}/events`), env, {})).text(), 'asset');
   assert.equal(assetCalls, 1);
   assert.equal((await worker.fetch(new Request(`${ORIGIN}/api/forms/`), env, {})).status, 405);
+});
+
+test('volunteer allowlist accepts Video and livestream and rejects Co-organizer', async t => {
+  const { env, rows } = setup(t);
+  const page = readFileSync(new URL('../src/pages/volunteer.astro', import.meta.url), 'utf8');
+  assert.match(page, /name: 'Video and livestream'/);
+  assert.doesNotMatch(page, /co-?organiz/i);
+  const workerSource = readFileSync(new URL('../worker/forms.mjs', import.meta.url), 'utf8');
+  assert.match(workerSource, /'Video and livestream'/);
+  assert.doesNotMatch(workerSource, /co-?organiz/i);
+  for (const role of ['Greeter', 'A/V helper', 'Speaker wrangler', 'Social and Slack', 'Video and livestream', 'not sure']) {
+    const result = validateForm(new URLSearchParams({
+      'form-name': 'volunteer', name: 'Test Person', email: 'person@example.test', role, message: '',
+    }), true);
+    assert.equal(result.fields?.role, role);
+  }
+  const retired = validateForm(new URLSearchParams({
+    'form-name': 'volunteer', name: 'Test Person', email: 'person@example.test', role: 'Co-organizer', message: '',
+  }), true);
+  assert.equal(retired.error, 'Please choose one of the listed roles.');
+  const saved = await handleForm(request('volunteer', { role: 'Video and livestream' }), env, {}, NOW);
+  assert.equal(saved.status, 201);
+  assert.equal(JSON.parse(rows()[0].fields_json).role, 'Video and livestream');
+  const rejected = await handleForm(request('volunteer', { role: 'Co-organizer', email: 'other@example.test' }), env, {}, NOW);
+  assert.equal(rejected.status, 400);
+  assert.equal(rows().length, 1);
 });
 
 test('all four source forms use native POST, gated UI and no Netlify attributes', () => {
