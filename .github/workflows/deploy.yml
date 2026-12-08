@@ -1,49 +1,109 @@
-# Builds on push, daily, and manually. Cloudflare Pages deployment is opt-in.
-# This workflow does NOT create D1, apply migrations, set secrets, or change DNS.
-# Replace wrangler.jsonc database_id before enabling deployment. See DEPLOY.md.
+# CI/CD for the Cloudflare Pages project shecodesokc-review (shecodesokc.com).
 #
-# Repository secrets needed:
-#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
-# Optional build variable:
-#   PUBLIC_TURNSTILE_SITE_KEY
-# After DEPLOY.md steps 1 to 5 are done, set:
-#   Repository variable CLOUDFLARE_PREVIEW_DEPLOY_ENABLED = true
-name: Build and optional Cloudflare preview
+# - Pull request from a branch in this repository: test, build, deploy a
+#   preview to <branch>.shecodesokc-review.pages.dev, and comment the URL.
+# - Push to main (a merged PR): test, build, deploy to production.
+# - Pull requests from forks never receive secrets, so they get the checks in
+#   check.yml but no preview deploy. A maintainer can push the branch here.
+#
+# Repository secrets: CLOUDFLARE_API_TOKEN (Pages Edit, this account only),
+# CLOUDFLARE_ACCOUNT_ID. Runtime secrets and the D1 binding live on the Pages
+# project and in wrangler.jsonc, not here. No analytics or access logging.
+name: Deploy to Cloudflare Pages
 
 on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
-  schedule:
-    - cron: '17 11 * * *' # 11:17 UTC daily; 6:17 CDT / 5:17 CST
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: cloudflare-preview
-  cancel-in-progress: true
-
 jobs:
-  deploy:
+  preview:
+    name: Preview deploy
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: preview-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+      # Previews never show working forms; production data stays private.
+      PUBLIC_FORMS_ENABLED: 'false'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Deploy preview
+        id: deploy
         env:
-          PUBLIC_FORMS_ENABLED: ${{ vars.PUBLIC_FORMS_ENABLED }}
-          PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.PUBLIC_TURNSTILE_SITE_KEY }}
-      - name: Deploy Cloudflare Pages project shecodesokc-review
-        if: ${{ vars.CLOUDFLARE_PREVIEW_DEPLOY_ENABLED == 'true' }}
-        uses: cloudflare/wrangler-action@v4
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BRANCH: ${{ github.head_ref }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          npx wrangler pages deploy dist --project-name shecodesokc-review \
+            --branch "$BRANCH" --commit-hash "$SHA" --commit-dirty=true | tee deploy.log
+          url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.shecodesokc-review\.pages\.dev' deploy.log | head -1)
+          alias=$(grep -oE 'https://[a-zA-Z0-9.-]+\.shecodesokc-review\.pages\.dev' deploy.log | tail -1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "alias=$alias" >> "$GITHUB_OUTPUT"
+      - name: Comment preview URL
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+          ALIAS: ${{ steps.deploy.outputs.alias }}
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name shecodesokc-review --commit-dirty=true
+          script: |
+            const marker = '<!-- pages-preview -->';
+            const body = `${marker}\n**Preview:** ${process.env.ALIAS || process.env.URL}\n\nThis deploy: ${process.env.URL}\nCommit: ${context.payload.pull_request.head.sha.slice(0, 7)}\n\nForms are switched off in previews. Merging to main deploys to https://shecodesokc.com.`;
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const mine = comments.find((c) => c.body && c.body.startsWith(marker));
+            if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });
+
+  production:
+    name: Production deploy
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Deploy production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx wrangler pages deploy dist --project-name shecodesokc-review \
+            --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true
