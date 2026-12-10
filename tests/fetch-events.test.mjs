@@ -3,8 +3,10 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   applyFetch,
+  dedupeAcrossSources,
   directorySlugs,
   eventGroupSlugs,
+  eventsFromOrgPages,
   mergeEvents,
   parseIcs,
   parseNextData,
@@ -130,6 +132,96 @@ END:VCALENDAR
   assert.equal(event.location, 'Online');
   assert.equal(event.description, 'Hello from iCal');
   assert.equal(event.url, 'https://www.meetup.com/shecodesokc/events/1/');
+});
+
+test('techlahoma.org conferences keep a dated event and skip an undated one', () => {
+  const conferences = readFileSync(new URL('./fixtures/techlahoma-conferences.html', import.meta.url), 'utf8');
+  const home = readFileSync(new URL('./fixtures/techlahoma-home.html', import.meta.url), 'utf8');
+  const events = eventsFromOrgPages([conferences, home]);
+  assert.equal(events.length, 1);
+  const [event] = events;
+  assert.equal(event.id, 'techlahoma-thunderplains-2026-10-21');
+  assert.equal(event.group, 'techlahoma');
+  assert.equal(event.groupName, 'Techlahoma');
+  assert.equal(event.title, 'ThunderPlains');
+  assert.equal(event.start, '2026-10-21T13:00:00.000Z');
+  assert.equal(event.end, '2026-10-21T22:00:00.000Z');
+  assert.equal(event.location, 'OKC Convention Center');
+  assert.equal(event.url, 'https://thunderplainsconf.com/');
+  assert.match(event.description, /organized by Techlahoma/);
+  assert.ok(event.description.length <= 600);
+  assert.equal(events.some((item) => /200OK/i.test(item.title)), false);
+});
+
+test('a website date without a clock still becomes one event', () => {
+  const html = '<h2>Workshop day</h2><p>January 20, 2027 | Tulsa</p><p>A hands-on workshop.</p>';
+  const [event] = eventsFromOrgPages(html);
+  assert.equal(event.groupName, 'Techlahoma');
+  assert.equal(event.title, 'Workshop day');
+  assert.equal(event.start, '2027-01-20T06:00:00.000Z');
+  assert.equal(event.end, null);
+  assert.equal(event.location, 'Tulsa');
+  assert.equal(event.description, 'A hands-on workshop.');
+  assert.equal(event.url, 'https://www.techlahoma.org/conferences/');
+});
+
+test('website events that match a Meetup listing are stored once', () => {
+  const meetup = {
+    id: '900',
+    group: 'okc-lugnuts',
+    groupName: 'OKC LUGnuts',
+    title: 'ThunderPlains',
+    start: '2026-10-21T14:00:00.000Z',
+    end: '2026-10-21T22:00:00.000Z',
+    location: 'OKC - Convention Center',
+    description: 'Listed on Meetup.',
+    url: 'https://www.meetup.com/okc-lugnuts/events/900/',
+  };
+  const website = eventsFromOrgPages([
+    readFileSync(new URL('./fixtures/techlahoma-conferences.html', import.meta.url), 'utf8'),
+    readFileSync(new URL('./fixtures/techlahoma-home.html', import.meta.url), 'utf8'),
+  ])[0];
+  const byTitle = dedupeAcrossSources([meetup, website]);
+  assert.deepEqual(byTitle.map((event) => event.id), ['900']);
+  assert.equal(byTitle[0].description, 'Listed on Meetup.');
+
+  const workshop = {
+    id: '901',
+    group: 'shecodesokc',
+    groupName: 'SheCodesOKC',
+    title: 'Cap City workshop',
+    start: '2027-01-20T00:00:00.000Z',
+    end: null,
+    location: 'OKC',
+    description: 'On Meetup.',
+    url: 'https://www.meetup.com/shecodesokc/events/901/',
+  };
+  const copy = {
+    id: 'techlahoma-copy',
+    group: 'techlahoma',
+    groupName: 'Techlahoma',
+    title: 'A different title',
+    start: '2027-03-01T15:00:00.000Z',
+    end: null,
+    location: 'OKC',
+    description: 'Website copy.',
+    url: 'https://www.meetup.com/shecodesokc/events/901/?utm=share',
+  };
+  const only = {
+    id: 'techlahoma-workshop-day-2027-02-02',
+    group: 'techlahoma',
+    groupName: 'Techlahoma',
+    title: 'Saturday workshop',
+    start: '2027-02-02T15:00:00.000Z',
+    end: '2027-02-02T21:00:00.000Z',
+    location: 'Tulsa',
+    description: 'Not on Meetup.',
+    url: 'https://www.techlahoma.org/conferences/',
+  };
+  const mixed = dedupeAcrossSources([workshop, copy, only]);
+  assert.deepEqual(mixed.map((event) => event.id), ['901', 'techlahoma-workshop-day-2027-02-02']);
+  assert.equal(mixed[0].description, 'On Meetup.');
+  assert.equal(mixed[1].groupName, 'Techlahoma');
 });
 
 test('the events page no longer names a fixed group list', () => {
