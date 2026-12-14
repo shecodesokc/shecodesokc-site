@@ -9,8 +9,15 @@
     "FORMS_ENABLED": "true",
     "FORM_ALLOWED_ORIGINS": "https://shecodesokc.com,https://shecodesokc-review.pages.dev",
     "FORM_NOTIFICATION_MODE": "manual",
-    "FORM_RETENTION_DAYS": "30"
+    "FORM_RETENTION_DAYS": "30",
+    "NOTIFY_ENABLED": "false",
+    "NOTIFY_EMAIL": "shandaokcwebdev@gmail.com"
   },
+  "send_email": [
+    {
+      "name": "EMAIL"
+    }
+  ],
   "d1_databases": [
     {
       "binding": "FORMS_DB",
@@ -27,9 +34,11 @@
         "FORMS_ENABLED": "false",
         "FORM_ALLOWED_ORIGINS": "https://shecodesokc-review.pages.dev",
         "FORM_NOTIFICATION_MODE": "manual",
-        "FORM_RETENTION_DAYS": "30"
+        "FORM_RETENTION_DAYS": "30",
+        "NOTIFY_ENABLED": "false"
       },
-      "d1_databases": []
+      "d1_databases": [],
+      "send_email": []
     }
   }
 }
