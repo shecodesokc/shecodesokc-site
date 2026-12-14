@@ -1,4 +1,5 @@
 import { projectAdminHtml, reviewProject } from './projects.mjs';
+import { queueNotification } from './notify.mjs';
 
 // Email + password accounts stored in D1.
 // Password auth avoids a mail provider: Cloudflare Email Service needs a verified
@@ -323,7 +324,7 @@ function adminPage(submissions, projectsHtml) {
   });
 }
 
-export async function handleAccount(request, env, now = Date.now()) {
+export async function handleAccount(request, env, ctx = {}, now = Date.now()) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/$/, '') || '/';
   const config = authConfig(env);
@@ -403,6 +404,7 @@ export async function handleAccount(request, env, now = Date.now()) {
         const id = crypto.randomUUID();
         const passwordHash = await hashPassword(password, config.pepper);
         await db.prepare('INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)').bind(id, email, passwordHash, now).run();
+        queueNotification(env, ctx, { formName: 'signup', fields: { email }, pageUrl: '/work/me', now });
         const headers = { 'Set-Cookie': await startSession(db, id, request, now) };
         if (wantsHtml(request)) return new Response(null, { status: 303, headers: { ...headers, Location: '/work/me' } });
         return json(201, { ok: true, email }, headers);
@@ -433,6 +435,7 @@ export async function handleAccount(request, env, now = Date.now()) {
       const parsed = validateProfile(payload);
       if (parsed.error) return fail(request, 400, 'Check your profile', parsed.error);
       await saveProfile(db, user.id, parsed.row, now);
+      queueNotification(env, ctx, { formName: 'profile', fields: { name: parsed.row.name, headline: parsed.row.headline, visible: parsed.row.visible ? 'yes' : 'no' }, pageUrl: '/work/me', now });
       const message = parsed.row.visible ? 'Saved. Your profile is on the public list.' : 'Saved. Your profile is hidden from the public list.';
       if (wantsHtml(request)) return new Response(null, { status: 303, headers: { Location: '/work/me' } });
       return json(200, { ok: true, message, visible: parsed.row.visible === 1 });

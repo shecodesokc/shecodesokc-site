@@ -12,9 +12,9 @@ export default {
   async fetch(request, env, ctx) {
     const path = normalize(new URL(request.url).pathname);
     if (path === '/api/forms') return handleForm(request, env, ctx, Date.now(), fetch);
-    if (path === '/api/projects') return handleProject(request, env, Date.now(), fetch);
+    if (path === '/api/projects') return handleProject(request, env, ctx, Date.now(), fetch);
     if (path === '/admin' || path === '/api/admin/projects' || path.startsWith('/api/auth/') || path === '/api/profiles' || path === '/api/profiles/me') {
-      return handleAccount(request, env, Date.now());
+      return handleAccount(request, env, ctx, Date.now());
     }
     if (env.ASSETS?.fetch) return env.ASSETS.fetch(request);
     return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });

@@ -54,7 +54,7 @@ test('signup, sign-in, profile, public list, sign-out, and admin review', async 
   sql.prepare(`INSERT INTO form_submissions (id, form_name, fields_json, created_at, expires_at, client_hash, dedupe_hash, notification_state)
     VALUES ('sub-1', 'ask', '{"name":"Ada","email":"ada@example.test","message":"Hello"}', ?, ?, 'hash', 'dedupe', 'manual')`).run(NOW, NOW + 86_400_000);
 
-  const signup = await handleAccount(call('/api/auth/signup', { body: { email: 'Member@Example.test', password: 'long-password-1' } }), env, NOW);
+  const signup = await handleAccount(call('/api/auth/signup', { body: { email: 'Member@Example.test', password: 'long-password-1' } }), env, {}, NOW);
   assert.equal(signup.status, 201);
   const cookie = sessionCookie(signup);
   assert.match(signup.headers.get('Set-Cookie'), /HttpOnly/);
@@ -66,24 +66,24 @@ test('signup, sign-in, profile, public list, sign-out, and admin review', async 
   const session = sql.prepare('SELECT token_hash FROM sessions').get();
   assert.ok(!cookie.includes(session.token_hash));
 
-  const duplicate = await handleAccount(call('/api/auth/signup', { body: { email: 'member@example.test', password: 'another-password-2' } }), env, NOW + 1);
+  const duplicate = await handleAccount(call('/api/auth/signup', { body: { email: 'member@example.test', password: 'another-password-2' } }), env, {}, NOW + 1);
   assert.equal(duplicate.status, 409);
 
-  const sessionResponse = await handleAccount(call('/api/auth/session', { method: 'GET', cookie }), env, NOW + 2);
+  const sessionResponse = await handleAccount(call('/api/auth/session', { method: 'GET', cookie }), env, {}, NOW + 2);
   assert.deepEqual(await sessionResponse.json(), { user: { email: 'member@example.test' }, admin: false });
 
   const save = await handleAccount(call('/api/profiles/me', {
     method: 'PUT', cookie,
     body: { name: 'Local Member', headline: 'Community member', visible: true, work_style: 'hybrid', looking_for: 'A role\nnearby', skills: 'A & B', website: 'javascript:alert(1)' },
-  }), env, NOW + 3);
+  }), env, {}, NOW + 3);
   assert.equal(save.status, 400);
 
   const saved = await handleAccount(call('/api/profiles/me', {
     method: 'PUT', cookie,
     body: { name: 'Local Member', headline: 'Community member', visible: true, work_style: 'hybrid', skills: 'SQL', website: 'https://example.test' },
-  }), env, NOW + 4);
+  }), env, {}, NOW + 4);
   assert.equal(saved.status, 200);
-  const listed = await handleAccount(call('/api/profiles', { method: 'GET' }), env, NOW + 5);
+  const listed = await handleAccount(call('/api/profiles', { method: 'GET' }), env, {}, NOW + 5);
   const { profiles } = await listed.json();
   assert.equal(profiles.length, 1);
   assert.equal(profiles[0].name, 'Local Member');
@@ -92,60 +92,60 @@ test('signup, sign-in, profile, public list, sign-out, and admin review', async 
   const hidden = await handleAccount(call('/api/profiles/me', {
     method: 'PUT', cookie,
     body: { name: 'Local Member', headline: 'Community member', visible: false },
-  }), env, NOW + 6);
+  }), env, {}, NOW + 6);
   assert.equal(hidden.status, 200);
-  assert.equal((await (await handleAccount(call('/api/profiles', { method: 'GET' }), env, NOW + 7)).json()).profiles.length, 0);
+  assert.equal((await (await handleAccount(call('/api/profiles', { method: 'GET' }), env, {}, NOW + 7)).json()).profiles.length, 0);
 
-  const outsider = await handleAccount(call('/admin', { method: 'GET', cookie }), env, NOW + 8);
+  const outsider = await handleAccount(call('/admin', { method: 'GET', cookie }), env, {}, NOW + 8);
   assert.equal(outsider.status, 403);
 
-  const organizer = await handleAccount(call('/api/auth/signup', { body: { email: 'organizer@example.test', password: 'organizer-password' } }), env, NOW + 9);
+  const organizer = await handleAccount(call('/api/auth/signup', { body: { email: 'organizer@example.test', password: 'organizer-password' } }), env, {}, NOW + 9);
   const adminCookie = sessionCookie(organizer);
   assert.equal(sql.prepare('SELECT is_admin FROM users WHERE email = ?').get('organizer@example.test').is_admin, 0);
-  const unconfirmed = await handleAccount(call('/admin', { method: 'GET', cookie: adminCookie }), env, NOW + 9);
+  const unconfirmed = await handleAccount(call('/admin', { method: 'GET', cookie: adminCookie }), env, {}, NOW + 9);
   assert.equal(unconfirmed.status, 403);
   sql.prepare('UPDATE users SET is_admin = 1 WHERE email = ?').run('organizer@example.test');
-  const admin = await handleAccount(call('/admin', { method: 'GET', cookie: adminCookie }), env, NOW + 10);
+  const admin = await handleAccount(call('/admin', { method: 'GET', cookie: adminCookie }), env, {}, NOW + 10);
   assert.equal(admin.status, 200);
   const page = await admin.text();
   assert.match(page, /Ada/);
   assert.match(page, /ada@example\.test/);
   assert.ok(!page.includes(user.password_hash));
 
-  const signout = await handleAccount(call('/api/auth/signout', { method: 'POST', cookie, body: {} }), env, NOW + 11);
+  const signout = await handleAccount(call('/api/auth/signout', { method: 'POST', cookie, body: {} }), env, {}, NOW + 11);
   assert.equal(signout.status, 200);
   assert.match(signout.headers.get('Set-Cookie'), /Max-Age=0/);
-  const gone = await handleAccount(call('/api/auth/session', { method: 'GET', cookie }), env, NOW + 12);
+  const gone = await handleAccount(call('/api/auth/session', { method: 'GET', cookie }), env, {}, NOW + 12);
   assert.deepEqual(await gone.json(), { user: null, admin: false });
 
-  const again = await handleAccount(call('/api/auth/signin', { body: { email: 'member@example.test', password: 'long-password-1' } }), env, NOW + 13);
+  const again = await handleAccount(call('/api/auth/signin', { body: { email: 'member@example.test', password: 'long-password-1' } }), env, {}, NOW + 13);
   assert.equal(again.status, 200);
-  const wrong = await handleAccount(call('/api/auth/signin', { body: { email: 'member@example.test', password: 'wrong-password-1' } }), env, NOW + 14);
+  const wrong = await handleAccount(call('/api/auth/signin', { body: { email: 'member@example.test', password: 'wrong-password-1' } }), env, {}, NOW + 14);
   assert.equal(wrong.status, 401);
 });
 
 test('missing account secrets fail closed and short passwords are rejected', async (t) => {
   const { env } = setup(t, { AUTH_PEPPER: 'short' });
-  assert.equal((await handleAccount(call('/api/profiles', { method: 'GET' }), env, NOW)).status, 503);
+  assert.equal((await handleAccount(call('/api/profiles', { method: 'GET' }), env, {}, NOW)).status, 503);
   const ready = setup(t);
-  const weak = await handleAccount(call('/api/auth/signup', { body: { email: 'person@example.test', password: 'short' } }), ready.env, NOW);
+  const weak = await handleAccount(call('/api/auth/signup', { body: { email: 'person@example.test', password: 'short' } }), ready.env, {}, NOW);
   assert.equal(weak.status, 400);
   assert.equal(ready.sql.prepare('SELECT count(*) AS n FROM users').get().n, 0);
 });
 
 test('an admin flag outside the allowlist does not open admin', async (t) => {
   const { env, sql } = setup(t, { ADMIN_EMAILS: 'organizer@example.test' });
-  const signup = await handleAccount(call('/api/auth/signup', { body: { email: 'person@example.test', password: 'long-password-1' } }), env, NOW);
+  const signup = await handleAccount(call('/api/auth/signup', { body: { email: 'person@example.test', password: 'long-password-1' } }), env, {}, NOW);
   sql.prepare('UPDATE users SET is_admin = 1 WHERE email = ?').run('person@example.test');
   const cookie = sessionCookie(signup);
-  assert.equal((await handleAccount(call('/admin', { method: 'GET', cookie }), env, NOW)).status, 403);
-  const session = await handleAccount(call('/api/auth/session', { method: 'GET', cookie }), env, NOW);
+  assert.equal((await handleAccount(call('/admin', { method: 'GET', cookie }), env, {}, NOW)).status, 403);
+  const session = await handleAccount(call('/api/auth/session', { method: 'GET', cookie }), env, {}, NOW);
   assert.equal((await session.json()).admin, false);
 });
 
 test('cross-site account posts are rejected', async (t) => {
   const { env, sql } = setup(t);
   const request = call('/api/auth/signup', { body: { email: 'person@example.test', password: 'long-password-1' }, origin: 'https://evil.example.test' });
-  assert.equal((await handleAccount(request, env, NOW)).status, 403);
+  assert.equal((await handleAccount(request, env, {}, NOW)).status, 403);
   assert.equal(sql.prepare('SELECT count(*) AS n FROM users').get().n, 0);
 });
