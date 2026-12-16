@@ -1,9 +1,15 @@
-// Pulls Techlahoma Pro network events into src/data/events.json.
+// Pulls Techlahoma events into src/data/events.json.
 // Meetup's per-group iCal feeds currently return calendars with no events, so the
 // primary source is the public Pro network: Meetup's gql2 endpoint when it answers,
 // plus the server-rendered __NEXT_DATA__ on the network page and each member group's
-// events page. iCal remains a fallback. A failed or empty fetch keeps the saved file
-// and never fails the build. This does not log visitors or send analytics.
+// events page. iCal remains a fallback.
+// techlahoma.org has no events iCal or calendar API. Conferences live in the
+// WordPress pages API (the conferences page and the home page). A conference is
+// added only when that content includes a calendar date. The same event as a Meetup
+// listing (same Meetup URL, or the same title and a start within a few hours) is
+// stored once. If the website request fails, Meetup events are still saved.
+// A failed or empty fetch keeps the saved file and never fails the build.
+// This does not log visitors or send analytics.
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +20,8 @@ const outFile = path.join(root, 'src/data/events.json');
 
 const PRO_URL = 'https://www.meetup.com/pro/techlahoma/';
 const DIRECTORY_URL = 'https://www.techlahoma.org/user-groups/';
+const ORG_PAGES = 'https://www.techlahoma.org/wp-json/wp/v2/pages';
+const ORG_TIME_ZONE = 'America/Chicago';
 const GQL_URL = 'https://www.meetup.com/gql2';
 const NETWORK = 'techlahoma';
 // Oklahoma is small enough that one wide radius covers OKC, Tulsa, and online events.
@@ -21,6 +29,14 @@ const NETWORK_FILTER = { latitude: 35.55, longitude: -97.4, radius: 400 };
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const PAST_MONTHS_TO_KEEP = 18;
 const MAX_GROUPS = 40;
+const SAME_EVENT_MS = 4 * 60 * 60 * 1000;
+const MONTHS = {
+  january: 1, february: 2, march: 3, april: 4, may: 5, june: 6,
+  july: 7, august: 8, september: 9, october: 10, november: 11, december: 12,
+};
+const DATED_EVENT = /\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),?\s+(20\d{2})\b/i;
+const CLOCK_RANGE = /\b(\d{1,2})(?::(\d{2}))?\s*(AM|PM)\s*[-\u2013\u2014]\s*(\d{1,2})(?::(\d{2}))?\s*(AM|PM)\b/i;
+const UNDATED = /to be announced|\btba\b|coming soon|early list/i;
 
 const RESERVED = new Set([
   'pro', 'find', 'login', 'register', 'blog', 'about', 'apps', 'cities', 'members',
@@ -309,6 +325,253 @@ export function parseIcs(text, group) {
   return events;
 }
 
+function normTitle(title) {
+  return cleanText(title).toLowerCase().replace(/\b20\d{2}\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function chicagoDay(iso) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: ORG_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date(iso));
+}
+
+function htmlDocument(html) {
+  return String(html)
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ');
+}
+
+function visibleText(html) {
+  return decodeEntities(htmlDocument(html)
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|h[1-6]|li|div)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' '));
+}
+
+function headingSections(html) {
+  const source = htmlDocument(html);
+  const marks = [];
+  const pattern = /<h2\b[^>]*>[\s\S]*?<\/h2>/gi;
+  let match;
+  while ((match = pattern.exec(source))) {
+    const inner = match[0].replace(/<h2\b[^>]*>/i, '').replace(/<\/h2>$/i, '');
+    marks.push({ title: cleanText(inner), tagStart: match.index, bodyStart: pattern.lastIndex });
+  }
+  return marks.map((mark, index) => ({
+    title: mark.title,
+    body: source.slice(mark.bodyStart, index + 1 < marks.length ? marks[index + 1].tagStart : source.length),
+  }));
+}
+
+function paragraphs(html) {
+  return [...String(html).matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
+    .map((match) => cleanText(match[1]))
+    .filter(Boolean);
+}
+
+function clockTo24(hour, minute, ap) {
+  let h = Number(hour) % 12;
+  if (String(ap).toUpperCase() === 'PM') h += 12;
+  return [h, Number(minute || 0)];
+}
+
+function compactStamp(year, month, day, hour, minute) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${year}${pad(month)}${pad(day)}T${pad(hour)}${pad(minute)}00`;
+}
+
+function datedParts(text) {
+  const match = String(text).match(DATED_EVENT);
+  if (!match) return null;
+  const around = text.slice(Math.max(0, match.index - 48), match.index + match[0].length + 48);
+  if (UNDATED.test(around)) return null;
+  const day = Number(match[2]);
+  const month = MONTHS[match[1].toLowerCase()];
+  const year = Number(match[3]);
+  if (!month || day < 1 || day > 31) return null;
+  return { year, month, day, index: match.index };
+}
+
+function inferCity(place) {
+  const lower = place.toLowerCase();
+  if (/\bokc\b/.test(lower) || lower.includes('oklahoma city')) return 'Oklahoma City';
+  if (lower.includes('tulsa')) return 'Tulsa';
+  if (lower.includes('norman')) return 'Norman';
+  if (lower.includes('edmond')) return 'Edmond';
+  return '';
+}
+
+function placeFromText(text) {
+  const place = cleanText(text).replace(/^location:\s*/i, '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!place || datedParts(place)) return '';
+  const city = inferCity(place);
+  return eventLocation({ eventType: 'PHYSICAL' }, { city }, { name: place, city });
+}
+
+function urlRank(url) {
+  if (/thunderplainsconf\.com|200ok\.us/i.test(url)) return 3;
+  if (/ti\.to\//i.test(url)) return 1;
+  if (/techlahoma\.org\/(?:$|conferences|user-group|networking|home)/i.test(url)) return 0;
+  return 2;
+}
+
+function pickOrgUrl(html) {
+  const links = [...String(html).matchAll(/href="([^"]+)"/gi)].map((match) => decodeEntities(match[1]));
+  const usable = links.filter((href) => /^https?:\/\//i.test(href) && !/youtube\.com|youtu\.be|facebook\.com|instagram\.com|linkedin\.com|twitter\.com|(?:^|\.)x\.com|mailto:/i.test(href));
+  return usable.sort((a, b) => urlRank(b) - urlRank(a))[0] || 'https://www.techlahoma.org/conferences/';
+}
+
+function orgDescription(body) {
+  const text = paragraphs(body).find((paragraph) => !datedParts(paragraph) && !DATED_EVENT.test(paragraph) && !/^(date|time|location)\s*:/i.test(paragraph));
+  return (text || '').slice(0, 600).trim();
+}
+
+function buildOrgEvent({ title, body, text }) {
+  const when = datedParts(text);
+  if (!when) return null;
+  const cleanTitle = cleanText(title).replace(/\s+/g, ' ').trim();
+  if (cleanTitle.length < 3) return null;
+  const clock = text.match(CLOCK_RANGE);
+  const [startHour, startMinute] = clock ? clockTo24(clock[1], clock[2], clock[3]) : [0, 0];
+  const [endHour, endMinute] = clock ? clockTo24(clock[4], clock[5], clock[6]) : [0, 0];
+  const start = zonedToIso(compactStamp(when.year, when.month, when.day, startHour, startMinute), ORG_TIME_ZONE);
+  const end = clock ? zonedToIso(compactStamp(when.year, when.month, when.day, endHour, endMinute), ORG_TIME_ZONE) : null;
+  if (!start) return null;
+  const locationLine = text.match(/Location:\s*([^\n|]+)/i);
+  const lineEnd = text.indexOf('\n', when.index);
+  const dateLine = text.slice(when.index, lineEnd < 0 ? text.length : lineEnd);
+  const piped = dateLine.includes('|') ? dateLine.split('|').slice(1).join('|') : '';
+  return {
+    group: 'techlahoma',
+    groupName: 'Techlahoma',
+    title: cleanTitle,
+    start,
+    end,
+    location: placeFromText(locationLine?.[1] || piped),
+    description: orgDescription(body),
+    url: pickOrgUrl(body),
+    timed: Boolean(clock),
+  };
+}
+
+function parseOrgDocument(html) {
+  const events = [];
+  for (const section of headingSections(html)) {
+    const event = buildOrgEvent({ title: section.title, body: section.body, text: visibleText(section.body) });
+    if (event) events.push(event);
+  }
+  return events;
+}
+
+function preferShortTitle(a, b) {
+  const left = normTitle(a);
+  const right = normTitle(b);
+  if (left === right) return a.length <= b.length ? a : b;
+  if (left.includes(right)) return b;
+  if (right.includes(left)) return a;
+  return a.length <= b.length ? a : b;
+}
+
+function mergeOrgPair(a, b) {
+  const timed = a.timed ? a : b.timed ? b : null;
+  const start = timed ? timed.start : a.start;
+  const end = (timed && timed.end) || a.end || b.end;
+  return {
+    group: 'techlahoma',
+    groupName: 'Techlahoma',
+    title: preferShortTitle(a.title, b.title),
+    start,
+    end,
+    location: a.location || b.location,
+    description: (a.description || '').length >= (b.description || '').length ? a.description : b.description,
+    url: urlRank(a.url) >= urlRank(b.url) ? a.url : b.url,
+    timed: Boolean(a.timed || b.timed),
+  };
+}
+
+function titlesMatch(a, b) {
+  const left = normTitle(a);
+  const right = normTitle(b);
+  if (!left || !right) return false;
+  return left === right || left.includes(right) || right.includes(left);
+}
+
+function collapseOrg(events) {
+  const kept = [];
+  for (const event of events) {
+    const idx = kept.findIndex((other) => chicagoDay(other.start) === chicagoDay(event.start) && titlesMatch(other.title, event.title));
+    if (idx < 0) kept.push(event);
+    else kept[idx] = mergeOrgPair(kept[idx], event);
+  }
+  return kept;
+}
+
+function orgEventId(title, iso) {
+  const slug = normTitle(title).replace(/\s+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'event';
+  return `techlahoma-${slug}-${chicagoDay(iso)}`;
+}
+
+export function eventsFromOrgPages(documents) {
+  const docs = Array.isArray(documents) ? documents : [documents];
+  return collapseOrg(docs.flatMap((doc) => parseOrgDocument(doc))).map((event) => ({
+    id: orgEventId(event.title, event.start),
+    group: event.group,
+    groupName: event.groupName,
+    title: event.title,
+    start: event.start,
+    end: event.end,
+    location: event.location,
+    description: event.description,
+    url: event.url,
+  }));
+}
+
+function canonicalMeetupUrl(url) {
+  try {
+    const parsed = new URL(String(url));
+    const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+    if (host !== 'meetup.com') return '';
+    return `${host}${parsed.pathname}`.replace(/\/+$/, '').toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+function sameCrossEvent(a, b) {
+  if (String(a.id) === String(b.id)) return true;
+  const urlA = canonicalMeetupUrl(a.url);
+  const urlB = canonicalMeetupUrl(b.url);
+  if (urlA && urlA === urlB) return true;
+  const titleA = normTitle(a.title);
+  const titleB = normTitle(b.title);
+  if (!titleA || titleA !== titleB) return false;
+  const delta = Math.abs(new Date(a.start).getTime() - new Date(b.start).getTime());
+  return Number.isFinite(delta) && delta <= SAME_EVENT_MS;
+}
+
+function preferCrossEvent(a, b) {
+  const primary = canonicalMeetupUrl(a.url) || !canonicalMeetupUrl(b.url) ? a : b;
+  const secondary = primary === a ? b : a;
+  return {
+    ...secondary,
+    ...primary,
+    end: primary.end || secondary.end,
+    location: primary.location || secondary.location,
+    description: primary.description || secondary.description,
+  };
+}
+
+export function dedupeAcrossSources(events) {
+  const kept = [];
+  for (const event of events) {
+    if (!event?.id || !event.start) continue;
+    const idx = kept.findIndex((other) => sameCrossEvent(other, event));
+    if (idx < 0) kept.push(event);
+    else kept[idx] = preferCrossEvent(kept[idx], event);
+  }
+  return kept;
+}
+
 function extractNextData(html) {
   const match = String(html).match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
   if (!match) throw new Error('no __NEXT_DATA__');
@@ -461,8 +724,41 @@ async function collectEvents(previousEvents, options) {
     }
   }
 
-  // Group pages are the fuller list, so they win when the same id appears twice.
-  return dedupe([...gqlEvents, ...proEvents, ...pageResults.flat()]);
+  let orgEvents = [];
+  try {
+    orgEvents = await fetchOrgEvents();
+    console.log(`✓ techlahoma.org: ${orgEvents.length} dated events`);
+  } catch (err) {
+    console.warn(`! techlahoma.org: ${err.message} (keeping Meetup events)`);
+  }
+
+  // Group pages are the fuller Meetup list. A website conference that is the same
+  // Meetup event is dropped so the Meetup copy wins.
+  return dedupeAcrossSources(dedupe([...gqlEvents, ...proEvents, ...pageResults.flat(), ...orgEvents]));
+}
+
+async function fetchOrgEvents() {
+  const slugs = ['conferences', 'home'];
+  const settled = await Promise.allSettled(slugs.map((slug) => fetchText(`${ORG_PAGES}?slug=${encodeURIComponent(slug)}`, 'application/json')));
+  const docs = [];
+  settled.forEach((result, index) => {
+    if (result.status === 'rejected') {
+      console.warn(`! techlahoma.org ${slugs[index]}: ${result.reason?.message || result.reason}`);
+      return;
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(result.value);
+    } catch (err) {
+      console.warn(`! techlahoma.org ${slugs[index]}: ${err.message}`);
+      return;
+    }
+    for (const page of Array.isArray(parsed) ? parsed : []) {
+      if (page?.content?.rendered) docs.push(String(page.content.rendered));
+    }
+  });
+  if (!docs.length) throw new Error('conference pages unavailable');
+  return eventsFromOrgPages(docs);
 }
 
 async function main() {
