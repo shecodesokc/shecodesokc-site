@@ -13,11 +13,8 @@
     "NOTIFY_ENABLED": "false",
     "NOTIFY_EMAIL": "shandaokcwebdev@gmail.com"
   },
-  "send_email": [
-    {
-      "name": "EMAIL"
-    }
-  ],
+  // Pages wrangler config does not support send_email. Keep notifications off
+  // until an EMAIL binding can be attached in a supported way.
   "d1_databases": [
     {
       "binding": "FORMS_DB",
@@ -37,8 +34,7 @@
         "FORM_RETENTION_DAYS": "30",
         "NOTIFY_ENABLED": "false"
       },
-      "d1_databases": [],
-      "send_email": []
+      "d1_databases": []
     }
   }
 }
