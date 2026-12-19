@@ -10,7 +10,7 @@
 #
 # Repository secrets: CLOUDFLARE_API_TOKEN (Pages Edit, this account only),
 # CLOUDFLARE_ACCOUNT_ID. Runtime secrets and the D1 binding live on the Pages
-# project and in wrangler.jsonc, not here. No analytics or access logging.
+# project and in wrangler.jsonc, not here. No access logging.
 name: Deploy to Cloudflare Pages
 
 on:
@@ -62,6 +62,7 @@ jobs:
           BRANCH: ${{ github.head_ref }}
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          set -o pipefail
           npx wrangler pages deploy dist --project-name shecodesokc-review \
             --branch "$BRANCH" --commit-hash "$SHA" --commit-dirty=true | tee deploy.log
           url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.shecodesokc-review\.pages\.dev' deploy.log | head -1)

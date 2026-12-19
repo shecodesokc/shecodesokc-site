@@ -24,6 +24,8 @@ const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`)
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <script is:inline src="/consent.js"></script>
+    <link rel="stylesheet" href="/consent.css" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline>
       document.documentElement.classList.add('js');
@@ -109,7 +111,7 @@ const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`)
         </form>
 
         <p class="small" style="margin-top:28px">Thanks to {site.sponsors.map((s, i) => <><a href={s.url}>{s.name}</a>{i < site.sponsors.length - 1 ? ', ' : ''}</>)} for keeping the lights on.</p>
-        <p class="small">© {new Date().getFullYear()} SheCodesOKC. Built by members, for members.</p>
+        <p class="small">© {new Date().getFullYear()} SheCodesOKC. Built by members, for members. · <a href="/privacy">Privacy</a> · <button type="button" class="footer-link-button" data-consent-open>Cookie settings</button></p>
       </div>
     </footer>
 
@@ -138,6 +140,30 @@ const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`)
         }, { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
         revealEls.forEach((el) => io.observe(el));
       }
+    </script>
+    <section class="consent-banner" role="region" aria-labelledby="consent-title" aria-describedby="consent-text" hidden>
+      <p class="consent-title" id="consent-title" tabindex="-1">Cookies for analytics</p>
+      <p id="consent-text">Can we use Google Analytics cookies to see which pages people visit? Nothing loads unless you accept, and you can change your choice anytime from the footer. <a href="/privacy">Privacy</a></p>
+      <div class="consent-actions">
+        <button type="button" class="consent-btn" data-consent-accept>Accept</button>
+        <button type="button" class="consent-btn" data-consent-decline>Decline</button>
+      </div>
+    </section>
+    <script is:inline>
+      (function () {
+        var api = window.shecodesokcConsent;
+        var banner = document.querySelector('.consent-banner');
+        if (!api || !banner) return;
+        var title = banner.querySelector('.consent-title');
+        function show(focus) { banner.hidden = false; if (focus) title.focus(); }
+        function hide() { banner.hidden = true; }
+        if (!api.get()) show(false);
+        banner.querySelector('[data-consent-accept]').addEventListener('click', function () { api.accept(); hide(); });
+        banner.querySelector('[data-consent-decline]').addEventListener('click', function () { api.decline(); hide(); });
+        document.querySelectorAll('[data-consent-open]').forEach(function (b) {
+          b.addEventListener('click', function () { show(true); });
+        });
+      })();
     </script>
   </body>
 </html>
