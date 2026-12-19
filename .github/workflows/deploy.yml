@@ -10,7 +10,7 @@
 #
 # Repository secrets: CLOUDFLARE_API_TOKEN (Pages Edit, this account only),
 # CLOUDFLARE_ACCOUNT_ID. Runtime secrets and the D1 binding live on the Pages
-# project and in wrangler.jsonc, not here. No analytics or access logging.
+# project and in wrangler.jsonc, not here. No access logging.
 name: Deploy to Cloudflare Pages
 
 on:

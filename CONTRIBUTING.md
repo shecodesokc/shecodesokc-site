@@ -37,7 +37,7 @@ your branch to this repository if you need a preview.
 
 - Never commit `.env` files, API tokens, or passwords. Secrets live in GitHub
   Actions secrets and on the Cloudflare Pages project.
-- No analytics, trackers, or access logging.
+- No access logging. Google Analytics 4 loads only after a visitor accepts the cookie notice (added 12-19-2026); no advertising trackers.
 - Database changes (`worker/migrations/`) need an organizer to apply the
   migration before the code that uses it is merged. See [DEPLOY.md](DEPLOY.md).
 
