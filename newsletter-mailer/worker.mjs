@@ -50,9 +50,9 @@ export default {
     }
     try {
       const result = await env.EMAIL.send({
-        from: { email: FROM, name: 'SheCodesOKC' },
-        replyTo: { email: FROM, name: 'SheCodesOKC' },
-        to: [{ email: to }],
+        from: FROM,
+        replyTo: FROM,
+        to,
         subject: msg.subject.slice(0, 200),
         text: typeof msg.text === 'string' ? msg.text : undefined,
         html: typeof msg.html === 'string' ? msg.html : undefined,
