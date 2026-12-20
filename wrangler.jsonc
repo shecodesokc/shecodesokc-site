@@ -19,6 +19,7 @@
     // addresses disagree; issues to subscribers are refused until it is set.
     "NEWSLETTER_CONFIRM_ENABLED": "true",
     "NEWSLETTER_SEND_ENABLED": "false",
+    "NEWSLETTER_POSTAL_ADDRESS": "Techlahoma Foundation, PO Box 690214, Tulsa, OK 74169",
     "NEWSLETTER_FROM": "hello@shecodesokc.com",
     "NEWSLETTER_TEST_ALLOWLIST": ""
   },
