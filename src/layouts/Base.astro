@@ -97,17 +97,17 @@ const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`)
           </div>
         </div>
 
-        <form class="newsletter" name="newsletter" method="POST" action="/api/forms" aria-describedby="newsletter-status">
+        <form class="newsletter" id="newsletter" name="newsletter" method="POST" action="/api/forms" aria-describedby="newsletter-status">
           <input type="hidden" name="form-name" value="newsletter" />
           <p class="hidden" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label></p>
           <label for="nl-email"><strong>Once a month in your inbox:</strong> the next meetup, the last recording, and who's hiring.</label>
           <div class="newsletter-row">
             <input id="nl-email" name="email" type="email" required maxlength="254" placeholder="you@example.com" autocomplete="email" />
-            <button class="btn btn-pink" type="submit" disabled={!formsEnabled}>Request updates</button>
+            <button class="btn btn-pink" type="submit" disabled={!formsEnabled}>Subscribe</button>
           </div>
           <label><input type="checkbox" name="consent" value="yes" required /> I want SheCodesOKC newsletter updates.</label>
           {formsEnabled && <Turnstile id="newsletter-turnstile" />}
-          <p class="small" id="newsletter-status">{formsEnabled ? 'Your request is saved for organizer review. Mailing-list enrollment is confirmed separately.' : 'Online newsletter requests are not switched on yet. Follow our Meetup group for updates.'}</p>
+          <p class="small" id="newsletter-status">{formsEnabled ? 'We save your signup for the organizers. Before the first issue, we will email you a link to confirm. You are only subscribed after you confirm.' : 'Online newsletter signup is not switched on yet. Follow our Meetup group for updates.'}</p>
         </form>
 
         <p class="small" style="margin-top:28px">Thanks to {site.sponsors.map((s, i) => <><a href={s.url}>{s.name}</a>{i < site.sponsors.length - 1 ? ', ' : ''}</>)} for keeping the lights on.</p>

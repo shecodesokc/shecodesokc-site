@@ -10,11 +10,23 @@
     "FORM_ALLOWED_ORIGINS": "https://shecodesokc.com,https://shecodesokc-review.pages.dev",
     "FORM_NOTIFICATION_MODE": "manual",
     "FORM_RETENTION_DAYS": "30",
-    "NOTIFY_ENABLED": "false",
-    "NOTIFY_EMAIL": "shandaokcwebdev@gmail.com"
+    "NOTIFY_ENABLED": "true",
+    "NOTIFY_EMAIL": "shandaokcwebdev@gmail.com",
+    "NOTIFY_FROM": "notifications@shecodesokc.com",
+    // Newsletter mailing list. Confirmation emails and issue sending stay off
+    // for the public until Shanda approves. NEWSLETTER_POSTAL_ADDRESS is unset
+    // on purpose: issues to subscribers are refused until it is set.
+    "NEWSLETTER_CONFIRM_ENABLED": "false",
+    "NEWSLETTER_SEND_ENABLED": "false",
+    "NEWSLETTER_FROM": "hello@shecodesokc.com",
+    "NEWSLETTER_TEST_ALLOWLIST": ""
   },
-  // Pages wrangler config does not support send_email. Keep notifications off
-  // until an EMAIL binding can be attached in a supported way.
+  // Pages cannot hold a send_email binding, so newsletter mail goes through
+  // the shecodesokc-newsletter-mailer Worker (see newsletter-mailer/).
+  "services": [
+    { "binding": "NEWSLETTER_MAILER", "service": "shecodesokc-newsletter-mailer" },
+    { "binding": "NOTIFY_MAILER", "service": "shecodesokc-notify-mailer" }
+  ],
   "d1_databases": [
     {
       "binding": "FORMS_DB",
@@ -34,7 +46,8 @@
         "FORM_RETENTION_DAYS": "30",
         "NOTIFY_ENABLED": "false"
       },
-      "d1_databases": []
+      "d1_databases": [],
+      "services": []
     }
   }
 }
