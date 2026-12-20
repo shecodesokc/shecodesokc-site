@@ -59,3 +59,18 @@ test('mailer refuses other senders, issues, and non-owner confirmations while ga
   assert.deepEqual(Object.keys(sent[1].headers), ['List-Unsubscribe']);
   assert.equal(sent.length, 2);
 });
+
+test('with public signup email on, confirmations reach any signup but tests and issues stay restricted', async () => {
+  const sent = [];
+  const env = { EMAIL: { send: async (m) => { sent.push(m); return { messageId: 'id' }; } }, ALLOW_PUBLIC_SIGNUP_EMAIL: 'true', ALLOW_SUBSCRIBER_ISSUES: 'false' };
+  const post = (body) => mailer.fetch(new Request('https://newsletter-mailer/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), env);
+  let r = await post({ kind: 'confirm', to: 'newperson@example.com', from: { email: 'hello@shecodesokc.com' }, subject: 's' });
+  assert.equal(r.status, 200);
+  r = await post({ kind: 'test', to: 'newperson@example.com', from: { email: 'hello@shecodesokc.com' }, subject: 's' });
+  assert.equal(r.status, 403);
+  r = await post({ kind: 'test', to: 'shandaokcwebdev+nltest@gmail.com', from: { email: 'hello@shecodesokc.com' }, subject: 's' });
+  assert.equal(r.status, 200);
+  r = await post({ kind: 'issue', to: 'newperson@example.com', from: { email: 'hello@shecodesokc.com' }, subject: 's' });
+  assert.equal(r.status, 403);
+  assert.deepEqual(sent.map((m) => m.to[0].email), ['newperson@example.com', 'shandaokcwebdev+nltest@gmail.com']);
+});
