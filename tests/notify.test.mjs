@@ -170,3 +170,36 @@ test('queueNotification schedules successful notification', async () => {
   assert.ok(sentEmail);
   assert.equal(sentEmail.subject, '[SheCodesOKC] New newsletter submission');
 });
+
+test('notifyConfig uses the NOTIFY_MAILER service binding when EMAIL is missing', async () => {
+  let request = null;
+  const service = {
+    fetch: async (url, init) => { request = { url, init }; return new Response(JSON.stringify({ ok: true }), { status: 200 }); },
+  };
+  const config = notifyConfig({ NOTIFY_ENABLED: 'true', NOTIFY_MAILER: service, NOTIFY_FROM: 'notifications@shecodesokc.com' });
+  assert.ok(config);
+  assert.equal(config.recipient, DEFAULT_RECIPIENT);
+  assert.equal(await sendNotification(config, { formName: 'newsletter', fields: { email: 'sub@example.com' }, pageUrl: '/' }), true);
+  assert.equal(request.init.method, 'POST');
+  const body = JSON.parse(request.init.body);
+  assert.equal(body.from.email, 'notifications@shecodesokc.com');
+  assert.deepEqual(body.to, [{ email: DEFAULT_RECIPIENT }]);
+  assert.equal(body.subject, '[SheCodesOKC] New newsletter submission');
+});
+
+test('service mailer failure is swallowed by queueNotification', async () => {
+  let scheduled = null;
+  const service = { fetch: async () => new Response('no', { status: 502 }) };
+  queueNotification(
+    { NOTIFY_ENABLED: 'true', NOTIFY_MAILER: service, NOTIFY_FROM: 'notifications@shecodesokc.com' },
+    { waitUntil: (p) => { scheduled = p; } },
+    { formName: 'ask', fields: {}, pageUrl: '/ask' },
+  );
+  assert.ok(scheduled);
+  await scheduled;
+});
+
+test('notifyConfig returns null when neither EMAIL nor NOTIFY_MAILER is bound', () => {
+  assert.equal(notifyConfig({ NOTIFY_ENABLED: 'true', NOTIFY_FROM: 'notifications@shecodesokc.com' }), null);
+  assert.equal(notifyConfig({ NOTIFY_ENABLED: 'false', NOTIFY_MAILER: { fetch: async () => {} }, NOTIFY_FROM: 'x@example.com' }), null);
+});

@@ -1,0 +1,14 @@
+{
+  "name": "shecodesokc-notify-mailer",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-29",
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "destination_address": "shandaokcwebdev@gmail.com",
+      "allowed_sender_addresses": ["notifications@shecodesokc.com"]
+    }
+  ]
+}

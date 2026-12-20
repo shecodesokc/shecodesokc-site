@@ -4,6 +4,7 @@
 // Note: MAX_BODY_BYTES is not exported to avoid Workers runtime errors.
 // Tests that need this value should use 64 * 1024 (65536 bytes) directly.
 import { queueNotification } from './notify.mjs';
+import { confirmLive, registerSignup } from './newsletter.mjs';
 
 const MAX_BODY_BYTES = 64 * 1024;
 const TEN_MINUTES = 600_000;
@@ -176,9 +177,11 @@ export async function hmac(secret, value) {
   return [...new Uint8Array(signature)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-function accepted(form, duplicate = false) {
-  return page(duplicate ? 200 : 201, 'Your submission is saved', form === 'newsletter'
-    ? 'Your newsletter request is saved for organizer review. This does not yet confirm an active mailing-list subscription.'
+function accepted(form, duplicate = false, newsletterLive = false) {
+  return page(duplicate ? 200 : 201, form === 'newsletter' && newsletterLive ? 'Check your inbox to confirm' : 'Your submission is saved', form === 'newsletter'
+    ? (newsletterLive
+      ? 'We sent you an email with a confirmation link. Open it and press Confirm my subscription to join the monthly newsletter. If you do not see it, check your spam folder.'
+      : 'Your newsletter request is saved for organizer review. This does not yet confirm an active mailing-list subscription.')
     : 'Your submission is saved for organizer review. This confirms storage, not email delivery or a promised reply time.', formPaths[form]);
 }
 
@@ -209,7 +212,14 @@ export async function handleForm(request, env, ctx = {}, now = Date.now(), fetch
   try {
     await db.prepare('DELETE FROM form_submissions WHERE expires_at <= ?').bind(now).run();
     const prior = await db.prepare('SELECT id FROM form_submissions WHERE dedupe_hash = ? AND created_at >= ? AND expires_at > ?').bind(dedupeHash, now - TEN_MINUTES, now).first();
-    if (prior) return accepted(data.form, true);
+    if (prior) {
+      let live = false;
+      if (data.form === 'newsletter' && confirmLive(env)) {
+        const signup = await registerSignup(env, data.fields.email, now);
+        live = ['confirm_sent', 'pending_recent', 'already_confirmed'].includes(signup.state);
+      }
+      return accepted(data.form, true, live);
+    }
     const id = crypto.randomUUID();
     // Quota check + write are one SQLite statement, so concurrent requests cannot
     // all pass a separate check before inserting. Limits count saved submissions.
@@ -235,7 +245,13 @@ export async function handleForm(request, env, ctx = {}, now = Date.now(), fetch
       catch { /* The durable outbox is retried by maintenance, without resubmission. */ }
     }
     queueNotification(env, ctx, { formName: data.form, fields: data.fields, pageUrl: formPaths[data.form] || '/', now });
-    return accepted(data.form);
+    let newsletterLive = false;
+    if (data.form === 'newsletter' && confirmLive(env)) {
+      const signup = await registerSignup(env, data.fields.email, now);
+      // Only say a confirmation email was sent when it actually was.
+      newsletterLive = ['confirm_sent', 'pending_recent', 'already_confirmed'].includes(signup.state);
+    }
+    return accepted(data.form, false, newsletterLive);
   } catch { return unavailable(); }
 }
 

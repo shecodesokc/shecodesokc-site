@@ -1,6 +1,9 @@
-// Email notification helper using Cloudflare Email Service (send_email binding).
+// Email notification helper using Cloudflare Email Service.
 // Sends a plain-text and HTML email to NOTIFY_EMAIL for every form submission.
-// Gated by NOTIFY_ENABLED; skips silently when disabled or the binding is missing.
+// Pages cannot hold a send_email binding, so mail goes through the
+// NOTIFY_MAILER service binding to the shecodesokc-notify-mailer Worker, which
+// holds the send_email binding. A direct EMAIL binding is also accepted.
+// Gated by NOTIFY_ENABLED; skips silently when disabled or no mailer is bound.
 // Failures are swallowed so they never break or slow form submissions.
 
 const DEFAULT_RECIPIENT = 'shandaokcwebdev@gmail.com';
@@ -46,13 +49,31 @@ function formatFieldsHtml(fields) {
     .join('\n');
 }
 
+// Adapts the NOTIFY_MAILER service binding to the binding.send() shape.
+function serviceMailer(service) {
+  return {
+    async send(message) {
+      const response = await service.fetch('https://shecodesokc-notify-mailer/send', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(message),
+      });
+      if (!response.ok) throw new Error(`Mailer responded ${response.status}`);
+      return true;
+    },
+  };
+}
+
 export function notifyConfig(env) {
   if (env.NOTIFY_ENABLED !== 'true') return null;
-  if (!env.EMAIL?.send) return null;
   const recipient = env.NOTIFY_EMAIL || DEFAULT_RECIPIENT;
   const from = env.NOTIFY_FROM;
   if (!from) return null;
-  return { binding: env.EMAIL, recipient, from };
+  if (env.EMAIL?.send) return { binding: env.EMAIL, recipient, from };
+  if (typeof env.NOTIFY_MAILER?.fetch === 'function') {
+    return { binding: serviceMailer(env.NOTIFY_MAILER), recipient, from };
+  }
+  return null;
 }
 
 export async function sendNotification(config, { formName, fields, pageUrl, now = Date.now() }) {
