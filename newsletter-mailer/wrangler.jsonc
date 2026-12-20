@@ -5,8 +5,8 @@
   "workers_dev": false,
   "preview_urls": false,
   "vars": {
-    // Safety gates. Flip only after Shanda approves emailing real people.
-    "ALLOW_PUBLIC_SIGNUP_EMAIL": "false",
+    // Shanda approved confirmation emails to new signups on 12-19-2026.
+    "ALLOW_PUBLIC_SIGNUP_EMAIL": "true",
     "ALLOW_SUBSCRIBER_ISSUES": "false"
   },
   "send_email": [

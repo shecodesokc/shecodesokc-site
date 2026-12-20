@@ -37,7 +37,10 @@ export default {
     // confirmation and test messages may only go to the owner's own addresses,
     // and issues to subscribers are refused entirely.
     if (kind === 'issue' && env.ALLOW_SUBSCRIBER_ISSUES !== 'true') return Response.json({ ok: false, code: 'issues_disabled' }, { status: 403 });
-    if (kind !== 'issue' && env.ALLOW_PUBLIC_SIGNUP_EMAIL !== 'true' && !isOwnerTest(to)) {
+    // Confirmations may go to any signup once ALLOW_PUBLIC_SIGNUP_EMAIL is true.
+    // Test issues stay limited to the owner's own addresses either way.
+    const publicConfirm = kind === 'confirm' && env.ALLOW_PUBLIC_SIGNUP_EMAIL === 'true';
+    if (kind !== 'issue' && !publicConfirm && !isOwnerTest(to)) {
       return Response.json({ ok: false, code: 'recipient_not_allowed_yet' }, { status: 403 });
     }
     if (typeof msg.subject !== 'string' || !msg.subject) return new Response('Bad request', { status: 400 });

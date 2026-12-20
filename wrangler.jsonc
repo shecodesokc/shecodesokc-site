@@ -13,10 +13,11 @@
     "NOTIFY_ENABLED": "true",
     "NOTIFY_EMAIL": "shandaokcwebdev@gmail.com",
     "NOTIFY_FROM": "notifications@shecodesokc.com",
-    // Newsletter mailing list. Confirmation emails and issue sending stay off
-    // for the public until Shanda approves. NEWSLETTER_POSTAL_ADDRESS is unset
-    // on purpose: issues to subscribers are refused until it is set.
-    "NEWSLETTER_CONFIRM_ENABLED": "false",
+    // Newsletter mailing list. Shanda approved confirmation emails for new
+    // signups on 12-19-2026. Issue sending stays off until she approves a send.
+    // NEWSLETTER_POSTAL_ADDRESS is unset because the published Techlahoma
+    // addresses disagree; issues to subscribers are refused until it is set.
+    "NEWSLETTER_CONFIRM_ENABLED": "true",
     "NEWSLETTER_SEND_ENABLED": "false",
     "NEWSLETTER_FROM": "hello@shecodesokc.com",
     "NEWSLETTER_TEST_ALLOWLIST": ""

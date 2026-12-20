@@ -107,7 +107,7 @@ const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`)
           </div>
           <label><input type="checkbox" name="consent" value="yes" required /> I want SheCodesOKC newsletter updates.</label>
           {formsEnabled && <Turnstile id="newsletter-turnstile" />}
-          <p class="small" id="newsletter-status">{formsEnabled ? 'We save your signup for the organizers. Before the first issue, we will email you a link to confirm. You are only subscribed after you confirm.' : 'Online newsletter signup is not switched on yet. Follow our Meetup group for updates.'}</p>
+          <p class="small" id="newsletter-status">{formsEnabled ? 'We will email you a link to confirm. Check your inbox, and you are subscribed once you confirm.' : 'Online newsletter signup is not switched on yet. Follow our Meetup group for updates.'}</p>
         </form>
 
         <p class="small" style="margin-top:28px">Thanks to {site.sponsors.map((s, i) => <><a href={s.url}>{s.name}</a>{i < site.sponsors.length - 1 ? ', ' : ''}</>)} for keeping the lights on.</p>
