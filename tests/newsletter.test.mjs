@@ -72,5 +72,5 @@ test('with public signup email on, confirmations reach any signup but tests and 
   assert.equal(r.status, 200);
   r = await post({ kind: 'issue', to: 'newperson@example.com', from: { email: 'hello@shecodesokc.com' }, subject: 's' });
   assert.equal(r.status, 403);
-  assert.deepEqual(sent.map((m) => m.to[0].email), ['newperson@example.com', 'shandaokcwebdev+nltest@gmail.com']);
+  assert.deepEqual(sent.map((m) => Array.isArray(m.to) ? m.to[0].email : m.to), ['newperson@example.com', 'shandaokcwebdev+nltest@gmail.com']);
 });
