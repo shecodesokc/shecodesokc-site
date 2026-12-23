@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-08T19:38:09.652Z",
+  "fetchedAt": "2026-12-08T21:21:51.766Z",
   "events": [
     {
       "id": "307753981",
@@ -1210,6 +1210,17 @@
       "location": "OKC - Zero Tolerance Coffee and Siyo Chocolate!",
       "description": "We'll be hanging out at Zero Tolerance Coffee for conversation and Project Show and Tell! Bring questions, projects, or news to share!",
       "url": "https://www.meetup.com/okc-osh/events/316752053/"
+    },
+    {
+      "id": "techlahoma-thunderplains-2026-10-21",
+      "group": "techlahoma",
+      "groupName": "Techlahoma",
+      "title": "ThunderPlains",
+      "start": "2026-10-21T13:00:00.000Z",
+      "end": "2026-10-21T22:00:00.000Z",
+      "location": "OKC Convention Center",
+      "description": "ThunderPlains is a web and mobile developer conference organized by Techlahoma that focuses on JavaScript and related web development technologies. Watch the most recent Thunderplains recording on our YouTube channel!",
+      "url": "https://thunderplainsconf.com/"
     },
     {
       "id": "316916956",
