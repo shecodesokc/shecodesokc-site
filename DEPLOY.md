@@ -76,7 +76,15 @@ In the dashboard: Turnstile, Add widget.
 - Hostnames: `shecodesokc.com` and `shecodesokc-review.pages.dev`
 - Mode: Managed
 
-Keep the secret key for the next step. The site key is public. Put it in the GitHub Actions variable `PUBLIC_TURNSTILE_SITE_KEY` and rebuild. The static pages only include the widget when that variable is present at build time.
+Keep the secret key for the next step. The site key is public and is already set in `.github/workflows/deploy.yml` as a fallback (`0x4AAAAAAHLV1-B-OrGWY13w`). The workflow uses `vars.PUBLIC_TURNSTILE_SITE_KEY` if set, otherwise the fallback. Set the repository variable if you create a different widget:
+
+```
+Settings > Secrets and variables > Actions > Variables > New repository variable
+Name: PUBLIC_TURNSTILE_SITE_KEY
+Value: 0x4AAAAAAHLV1-B-OrGWY13w (or your widget's site key)
+```
+
+The static pages only include the widget when that variable is present at build time. Every production and preview deploy passes it automatically.
 
 You can skip Turnstile and rely on the honeypot plus rate limits. Do that by leaving `TURNSTILE_SECRET_KEY` and `PUBLIC_TURNSTILE_SITE_KEY` unset. Do not put Cloudflare's dummy testing secrets on the live project. The dummy pass secret `1x0000000000000000000000000000000AA` accepts every token.
 
@@ -143,14 +151,14 @@ If the widget should appear, export `PUBLIC_TURNSTILE_SITE_KEY` before `npm run 
 
 The GitHub workflow `.github/workflows/deploy.yml` builds on push to `main` and deploys only when the repository variable `CLOUDFLARE_PREVIEW_DEPLOY_ENABLED` is exactly `true`. It deploys this same Pages project. It does not create the database or set secrets. Replace `database_id` before that variable is turned on.
 
-Repository secrets used by the workflow:
+Repository secrets and variables used by the workflow:
 
 | Name | Kind | Purpose |
 | --- | --- | --- |
 | `CLOUDFLARE_ACCOUNT_ID` | Secret | `654112d81f87fe7574bf151b1e730ddc` |
 | `CLOUDFLARE_API_TOKEN` | Secret | Token from the table above |
 | `CLOUDFLARE_PREVIEW_DEPLOY_ENABLED` | Variable | `true` only after steps 1 to 5 |
-| `PUBLIC_TURNSTILE_SITE_KEY` | Variable | Public Turnstile site key, optional |
+| `PUBLIC_TURNSTILE_SITE_KEY` | Variable | Public Turnstile site key. The workflow has a fallback (`0x4AAAAAAHLV1-B-OrGWY13w`), so this is optional unless you use a different widget |
 | `PUBLIC_FORMS_ENABLED` | Variable | Leave unset. Set `false` only to show disabled form buttons again |
 
 `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_ANON_KEY` are no longer required.

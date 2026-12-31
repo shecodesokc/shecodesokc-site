@@ -129,12 +129,12 @@ When configured, Turnstile adds an invisible or managed widget that verifies the
 
 | Variable | Where | Description |
 |---|---|---|
-| `PUBLIC_TURNSTILE_SITE_KEY` | Pages build env, repository variable | The public site key from your Turnstile widget |
-| `TURNSTILE_SECRET_KEY` | Pages secret | The secret key from your Turnstile widget |
+| `PUBLIC_TURNSTILE_SITE_KEY` | GitHub repository variable (optional) | The public site key. The workflow has a fallback (`0x4AAAAAAHLV1-B-OrGWY13w`), so only set this if using a different widget |
+| `TURNSTILE_SECRET_KEY` | Cloudflare Pages secret | The secret key from your Turnstile widget |
 
-For the build variable, add `PUBLIC_TURNSTILE_SITE_KEY` as a Repository Variable in GitHub (Settings > Secrets and variables > Actions > Variables). The deploy workflow reads it at build time.
+The deploy workflow (`.github/workflows/deploy.yml`) passes `PUBLIC_TURNSTILE_SITE_KEY` to every build automatically. It uses `vars.PUBLIC_TURNSTILE_SITE_KEY` if set, otherwise the hardcoded fallback `0x4AAAAAAHLV1-B-OrGWY13w`. The site key is public and safe to commit.
 
-For the runtime secret, add `TURNSTILE_SECRET_KEY` as a secret in the Cloudflare Pages project (Settings > Environment variables > Add variable > Encrypt).
+For the runtime secret, add `TURNSTILE_SECRET_KEY` as a secret in the Cloudflare Pages project (Settings > Environment variables > Add variable > Encrypt). Never commit the secret.
 
 5. Rebuild and deploy. The Turnstile widget will appear on all forms, and submissions without a valid token will be rejected with a clear error message.
 
