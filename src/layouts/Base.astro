@@ -127,6 +127,26 @@ const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`)
       }
     </script>
     <script is:inline>
+      (function() {
+        var forms = document.querySelectorAll('form[action="/api/forms"]');
+        if (!forms.length) return;
+        fetch('/api/forms/token').then(function(r) {
+          if (!r.ok) return;
+          return r.json();
+        }).then(function(data) {
+          if (!data || !data.token) return;
+          forms.forEach(function(form) {
+            if (form.querySelector('input[name="_t"]')) return;
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = '_t';
+            input.value = data.token;
+            form.appendChild(input);
+          });
+        }).catch(function() {});
+      })();
+    </script>
+    <script is:inline>
       const revealEls = document.querySelectorAll('.reveal');
       if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
         revealEls.forEach((el) => el.classList.add('is-in'));

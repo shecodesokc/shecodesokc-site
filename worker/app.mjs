@@ -1,5 +1,5 @@
 // Pages Function and local wrangler entry. Only the default export is a handler.
-import { handleForm, maintainForms } from './forms.mjs';
+import { handleForm, maintainForms, handleTimingToken } from './forms.mjs';
 import { handleAccount } from './accounts.mjs';
 import { handleProject } from './projects.mjs';
 import { handleConfirm, handleUnsubscribe, handleNewsletterAdmin } from './newsletter.mjs';
@@ -12,6 +12,7 @@ function normalize(pathname) {
 export default {
   async fetch(request, env, ctx) {
     const path = normalize(new URL(request.url).pathname);
+    if (path === '/api/forms/token') return handleTimingToken(request, env, Date.now());
     if (path === '/api/forms') return handleForm(request, env, ctx, Date.now(), fetch);
     if (path === '/api/projects') return handleProject(request, env, ctx, Date.now(), fetch);
     if (path === '/admin' || path === '/api/admin/projects' || path.startsWith('/api/auth/') || path === '/api/profiles' || path === '/api/profiles/me') {

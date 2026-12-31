@@ -8,7 +8,10 @@ import { confirmLive, registerSignup } from './newsletter.mjs';
 
 const MAX_BODY_BYTES = 64 * 1024;
 const TEN_MINUTES = 600_000;
+const HOUR = 3_600_000;
 const DAY = 86_400_000;
+const MIN_FILL_TIME_MS = 3000;
+const NEWSLETTER_HOURLY_LIMIT = 3;
 const MAX_ATTEMPTS = 5;
 const formPaths = { ask: '/ask', job: '/jobs#post', volunteer: '/volunteer#signup', newsletter: '/' };
 const schemas = {
@@ -109,11 +112,11 @@ export function validateForm(params, skipTurnstile = false) {
   const form = params.get('form-name');
   if (!Object.hasOwn(schemas, form)) return { error: 'Choose a valid form.' };
   const schema = schemas[form];
-  const allowed = new Set(['form-name', 'website', 'cf-turnstile-response', ...Object.keys(schema)]);
+  const allowed = new Set(['form-name', 'website', 'cf-turnstile-response', '_t', ...Object.keys(schema)]);
   for (const [key] of params) {
     if (!allowed.has(key) || params.getAll(key).length !== 1) return { error: 'The form contains unsupported or repeated fields.', form };
   }
-  if (params.get('website')) return { error: 'The submission could not be accepted. Please check the form and try again.', form };
+  if (params.get('website')) return { form, silentDrop: 'honeypot' };
   const turnstileResponse = params.get('cf-turnstile-response') || '';
   if (!skipTurnstile && !turnstileResponse) return { error: 'Please complete the spam check and try again.', form, requiresTurnstile: true };
   const fields = {};
@@ -177,12 +180,59 @@ export async function hmac(secret, value) {
   return [...new Uint8Array(signature)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+export async function generateTimingToken(secret, now = Date.now()) {
+  const timestamp = now.toString(36);
+  const sig = (await hmac(secret, `timing:${timestamp}`)).slice(0, 16);
+  return `${timestamp}.${sig}`;
+}
+
+export async function verifyTimingToken(secret, token, now = Date.now()) {
+  if (typeof token !== 'string' || !token.includes('.')) return { valid: false };
+  const [timestampStr, sig] = token.split('.');
+  if (!timestampStr || !sig || sig.length !== 16) return { valid: false };
+  const timestamp = parseInt(timestampStr, 36);
+  if (!Number.isFinite(timestamp) || timestamp < 0) return { valid: false };
+  const expected = (await hmac(secret, `timing:${timestampStr}`)).slice(0, 16);
+  if (sig !== expected) return { valid: false };
+  const elapsed = now - timestamp;
+  if (elapsed < 0 || elapsed > 24 * 60 * 60 * 1000) return { valid: false };
+  return { valid: true, elapsed };
+}
+
 function accepted(form, duplicate = false, newsletterLive = false) {
   return page(duplicate ? 200 : 201, form === 'newsletter' && newsletterLive ? 'Check your inbox to confirm' : 'Your submission is saved', form === 'newsletter'
     ? (newsletterLive
       ? 'We sent you an email with a confirmation link. Open it and press Confirm my subscription to join the monthly newsletter. If you do not see it, check your spam folder.'
       : 'Your newsletter request is saved for organizer review. This does not yet confirm an active mailing-list subscription.')
     : 'Your submission is saved for organizer review. This confirms storage, not email delivery or a promised reply time.', formPaths[form]);
+}
+
+function silentlyAccepted(form) {
+  const newsletterMsg = 'Your newsletter request is saved for organizer review. This does not yet confirm an active mailing-list subscription.';
+  const otherMsg = 'Your submission is saved for organizer review. This confirms storage, not email delivery or a promised reply time.';
+  return page(201, 'Your submission is saved', form === 'newsletter' ? newsletterMsg : otherMsg, formPaths[form] || '/');
+}
+
+export async function handleTimingToken(request, env, now = Date.now()) {
+  if (request.method !== 'GET') {
+    return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET' } });
+  }
+  const secret = env.FORM_RATE_LIMIT_SECRET;
+  if (typeof secret !== 'string' || secret.length < 32) {
+    return new Response(JSON.stringify({ error: 'unavailable' }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    });
+  }
+  const token = await generateTimingToken(secret, now);
+  return new Response(JSON.stringify({ token }), {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store, private',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
 }
 
 export async function handleForm(request, env, ctx = {}, now = Date.now(), fetcher = fetch) {
@@ -193,10 +243,22 @@ export async function handleForm(request, env, ctx = {}, now = Date.now(), fetch
   if (!/^application\/x-www-form-urlencoded(?:\s*;\s*charset=utf-8)?$/i.test(request.headers.get('Content-Type') || '')) {
     return page(415, 'Unsupported form format', 'Use the ordinary website form. File uploads and JSON submissions are not accepted.');
   }
-  let data;
-  try { data = validateForm(new URLSearchParams(await boundedBody(request)), !config.turnstileRequired); }
+  let params;
+  try { params = new URLSearchParams(await boundedBody(request)); }
   catch (err) { return page(err.message === 'body-size' ? 413 : 400, 'The form could not be read', 'Please shorten your submission and use the website form.'); }
+
+  const data = validateForm(params, !config.turnstileRequired);
+  if (data.silentDrop) return silentlyAccepted(data.form);
   if (data.error) return page(400, 'Please check your submission', data.error, formPaths[data.form] || '/');
+
+  const timingToken = params.get('_t') || '';
+  if (timingToken) {
+    const timing = await verifyTimingToken(env.FORM_RATE_LIMIT_SECRET, timingToken, now);
+    if (timing.valid && timing.elapsed < MIN_FILL_TIME_MS) {
+      return silentlyAccepted(data.form);
+    }
+  }
+
   // Cloudflare supplies this header in production. Do not trust client forwarding headers.
   const ip = clientIp(request);
   if (!ip) return unavailable();
@@ -211,6 +273,17 @@ export async function handleForm(request, env, ctx = {}, now = Date.now(), fetch
   const db = env.FORMS_DB;
   try {
     await db.prepare('DELETE FROM form_submissions WHERE expires_at <= ?').bind(now).run();
+
+    if (data.form === 'newsletter') {
+      const hourAgo = now - HOUR;
+      const hourlyCount = await db.prepare(
+        "SELECT count(*) AS n FROM form_submissions WHERE form_name = 'newsletter' AND client_hash IN (?, ?) AND created_at >= ?"
+      ).bind(clientHash, priorDayClientHash, hourAgo).first();
+      if (hourlyCount && hourlyCount.n >= NEWSLETTER_HOURLY_LIMIT) {
+        return silentlyAccepted(data.form);
+      }
+    }
+
     const prior = await db.prepare('SELECT id FROM form_submissions WHERE dedupe_hash = ? AND created_at >= ? AND expires_at > ?').bind(dedupeHash, now - TEN_MINUTES, now).first();
     if (prior) {
       let live = false;

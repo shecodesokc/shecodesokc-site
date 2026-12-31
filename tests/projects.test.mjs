@@ -181,12 +181,15 @@ test('project validation, honeypot, dedupe, quota, and turnstile', async (t) => 
     { screenshot: 'http://example.test/shot.png' },
     { screenshot: 'javascript:alert(1)' },
     { social: 'https://example.test/ada' },
-    { website: 'https://spam.example' },
     { extra: 'no' },
   ]) {
     const response = await handleProject(projectRequest({ ...fields, title: `Bad ${Object.keys(fields)[0]}` }), env, {}, NOW);
     assert.equal(response.status, 400, JSON.stringify(fields));
   }
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM project_submissions').get().n, 1);
+
+  const honeypot = await handleProject(projectRequest({ website: 'https://spam.example', title: 'Honeypot test' }), env, {}, NOW);
+  assert.equal(honeypot.status, 201);
   assert.equal(sql.prepare('SELECT count(*) AS n FROM project_submissions').get().n, 1);
 
   const optional = await handleProject(projectRequest({ title: 'No extras', screenshot: '', social: '' }), env, {}, NOW);
