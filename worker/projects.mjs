@@ -1,11 +1,12 @@
 // Private project submissions. Nothing here is published to the site or to social media.
 // Screenshots are https links. This worker does not upload files or use R2.
-import { boundedBody, clientIp, configuration, hmac, sameOrigin, verifyTurnstile } from './forms.mjs';
+import { boundedBody, clientIp, configuration, hmac, sameOrigin, verifyTurnstile, verifyTimingToken } from './forms.mjs';
 import { queueNotification } from './notify.mjs';
 
 const TEN_MINUTES = 600_000;
 const DAY = 86_400_000;
-const allowedFields = new Set(['name', 'email', 'title', 'link', 'description', 'screenshot', 'social', 'consent', 'website', 'cf-turnstile-response']);
+const MIN_FILL_TIME_MS = 3000;
+const allowedFields = new Set(['name', 'email', 'title', 'link', 'description', 'screenshot', 'social', 'consent', 'website', 'cf-turnstile-response', '_t']);
 
 function page(status, title, message, extraHeaders = {}) {
   return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | SheCodesOKC</title><style>body{background:#0B0B0F;color:#B9B5C1;font:16px/1.6 system-ui,sans-serif;max-width:44rem;margin:8vh auto;padding:1.5rem}h1{color:#fff;line-height:1.15}a{color:#FF6CAC}a:focus-visible{outline:3px solid #F2B705;outline-offset:3px}p{margin:1.5rem 0}</style><main><h1>${title}</h1><p>${message}</p><p>Use your browser's Back button to review your entries, or <a href="/share">return to the form</a>.</p></main></html>`, {
@@ -19,6 +20,10 @@ function page(status, title, message, extraHeaders = {}) {
       ...extraHeaders,
     },
   });
+}
+
+function silentlyAccepted() {
+  return page(201, 'Your project is saved', 'Your project is saved for organizer review with status pending. It is not published on the site or on social media.');
 }
 
 function escapeHtml(value) {
@@ -59,7 +64,7 @@ export function validateProject(params, skipTurnstile = false) {
   for (const [key] of params) {
     if (!allowedFields.has(key) || params.getAll(key).length !== 1) return { error: 'The form contains unsupported or repeated fields.' };
   }
-  if (params.get('website')) return { error: 'The submission could not be accepted. Please check the form and try again.' };
+  if (params.get('website')) return { silentDrop: 'honeypot' };
   if (!skipTurnstile && !params.get('cf-turnstile-response')) return { error: 'Please complete the spam check and try again.' };
   const name = cleanText(params.get('name'), 1, 80);
   const email = emailOf(params.get('email'));
@@ -93,10 +98,22 @@ export async function handleProject(request, env, ctx = {}, now = Date.now(), fe
   if (!/^application\/x-www-form-urlencoded(?:\s*;\s*charset=utf-8)?$/i.test(request.headers.get('Content-Type') || '')) {
     return page(415, 'Unsupported form format', 'Use the ordinary website form. File uploads and JSON submissions are not accepted.');
   }
-  let data;
-  try { data = validateProject(new URLSearchParams(await boundedBody(request)), !config.turnstileRequired); }
+  let params;
+  try { params = new URLSearchParams(await boundedBody(request)); }
   catch (error) { return page(error.message === 'body-size' ? 413 : 400, 'The form could not be read', 'Please shorten your submission and use the website form.'); }
+
+  const data = validateProject(params, !config.turnstileRequired);
+  if (data.silentDrop) return silentlyAccepted();
   if (data.error) return page(400, 'Please check your submission', data.error);
+
+  const timingToken = params.get('_t') || '';
+  if (timingToken) {
+    const timing = await verifyTimingToken(env.FORM_RATE_LIMIT_SECRET, timingToken, now);
+    if (timing.valid && timing.elapsed < MIN_FILL_TIME_MS) {
+      return silentlyAccepted();
+    }
+  }
+
   const ip = clientIp(request);
   if (!ip) return page(503, 'The form is unavailable', 'We could not confirm that your project was saved. Please try again later.', { 'Retry-After': '300' });
   if (config.turnstileRequired) {

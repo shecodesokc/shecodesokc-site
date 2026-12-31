@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import worker from '../worker/app.mjs';
-import { handleForm, deliverNotification, maintainForms, validateForm } from '../worker/forms.mjs';
+import { handleForm, handleTimingToken, deliverNotification, maintainForms, validateForm, generateTimingToken, verifyTimingToken } from '../worker/forms.mjs';
 
 // Match the Worker's MAX_BODY_BYTES constant (not exported to avoid Workers runtime errors)
 const MAX_BODY_BYTES = 64 * 1024;
@@ -117,12 +117,12 @@ test('missing/invalid Cloudflare IP, unsupported encodings and oversized bodies 
   assert.equal(rows().length, 0);
 });
 
-test('server validates required fields, enums, consent, duplicate/unknown fields and honeypot', async t => {
+test('server validates required fields, enums, consent, duplicate/unknown fields', async t => {
   const { env, rows } = setup(t);
   for (const [form, fields] of [
     ['ask', { name: '' }], ['ask', { name: 'x'.repeat(81) }], ['ask', { email: 'not-an-email' }],
     ['ask', { email: 'a@example.test\r\nBcc: other@example.test' }], ['ask', { topic: 'invented' }],
-    ['ask', { website: 'bot-filled' }], ['ask', { extra: 'not-allowed' }], ['ask', { message: 'bad\u0000value' }],
+    ['ask', { extra: 'not-allowed' }], ['ask', { message: 'bad\u0000value' }],
     ['job', { url: 'javascript:alert(1)' }], ['job', { url: 'http://example.test' }],
     ['job', { url: 'https://user:password@example.test' }], ['job', { description: 'x'.repeat(601) }],
     ['volunteer', { role: 'invented' }], ['newsletter', { consent: '' }], ['newsletter', { consent: 'no' }],
@@ -133,6 +133,15 @@ test('server validates required fields, enums, consent, duplicate/unknown fields
   assert.equal((await handleForm(new Request(repeated.url, { method: 'POST', headers: repeated.headers, body }), env, {}, NOW)).status, 400);
   assert.equal((await handleForm(request('constructor'), env, {}, NOW)).status, 400);
   assert.equal(rows().length, 0);
+});
+
+test('honeypot field triggers silent success without saving', async t => {
+  const { env, rows } = setup(t);
+  const response = await handleForm(request('ask', { website: 'bot-filled' }), env, {}, NOW);
+  assert.equal(response.status, 201);
+  assert.equal(rows().length, 0);
+  const html = await response.text();
+  assert.match(html, /Your submission is saved/);
 });
 
 test('identical retries do not duplicate saved rows or consume quota', async t => {
@@ -345,4 +354,81 @@ test('the official Turnstile testing secret does not call the network', async t 
   const response = await handleForm(request('newsletter', { 'cf-turnstile-response': 'local-token', email: 'turnstile@example.test' }), env, {}, NOW, () => { throw new Error('network'); });
   assert.equal(response.status, 201);
   assert.equal(rows().length, 1);
+});
+
+test('timing token generation and verification', async t => {
+  const secret = 'synthetic-test-key-not-a-real-secret-12345';
+  const token = await generateTimingToken(secret, NOW);
+  assert.match(token, /^[a-z0-9]+\.[a-f0-9]{16}$/);
+  const result = await verifyTimingToken(secret, token, NOW + 5000);
+  assert.equal(result.valid, true);
+  assert.equal(result.elapsed, 5000);
+  const badSig = await verifyTimingToken(secret, token.slice(0, -1) + 'x', NOW + 5000);
+  assert.equal(badSig.valid, false);
+  const wrongSecret = await verifyTimingToken('different-secret-different-secret-12345', token, NOW + 5000);
+  assert.equal(wrongSecret.valid, false);
+  const tooOld = await verifyTimingToken(secret, token, NOW + 25 * 60 * 60 * 1000);
+  assert.equal(tooOld.valid, false);
+});
+
+test('timing token endpoint returns a valid token', async t => {
+  const { env } = setup(t);
+  const req = new Request(`${ORIGIN}/api/forms/token`, { method: 'GET' });
+  const response = await handleTimingToken(req, env, NOW);
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.match(data.token, /^[a-z0-9]+\.[a-f0-9]{16}$/);
+  const verified = await verifyTimingToken(env.FORM_RATE_LIMIT_SECRET, data.token, NOW + 1000);
+  assert.equal(verified.valid, true);
+});
+
+test('submission with timing token under 3 seconds is silently dropped', async t => {
+  const { env, rows } = setup(t);
+  const token = await generateTimingToken(env.FORM_RATE_LIMIT_SECRET, NOW);
+  const response = await handleForm(request('ask', { _t: token }), env, {}, NOW + 2000);
+  assert.equal(response.status, 201);
+  assert.equal(rows().length, 0);
+  const html = await response.text();
+  assert.match(html, /Your submission is saved/);
+});
+
+test('submission with timing token over 3 seconds is accepted', async t => {
+  const { env, rows } = setup(t);
+  const token = await generateTimingToken(env.FORM_RATE_LIMIT_SECRET, NOW);
+  const response = await handleForm(request('ask', { _t: token }), env, {}, NOW + 4000);
+  assert.equal(response.status, 201);
+  assert.equal(rows().length, 1);
+});
+
+test('submission without timing token is accepted (no-JS support)', async t => {
+  const { env, rows } = setup(t);
+  const response = await handleForm(request('ask'), env, {}, NOW);
+  assert.equal(response.status, 201);
+  assert.equal(rows().length, 1);
+});
+
+test('newsletter submissions are rate limited to 3 per IP per hour', async t => {
+  const { env, rows } = setup(t);
+  for (let i = 0; i < 3; i++) {
+    const response = await handleForm(request('newsletter', { email: `person${i}@example.test` }), env, {}, NOW + i * 1000);
+    assert.equal(response.status, 201);
+  }
+  assert.equal(rows().length, 3);
+  const limited = await handleForm(request('newsletter', { email: 'person4@example.test' }), env, {}, NOW + 3000);
+  assert.equal(limited.status, 201);
+  assert.equal(rows().length, 3);
+  const html = await limited.text();
+  assert.match(html, /Your submission is saved/);
+  const afterHour = await handleForm(request('newsletter', { email: 'person5@example.test' }), env, {}, NOW + 3601000);
+  assert.equal(afterHour.status, 201);
+  assert.equal(rows().length, 4);
+});
+
+test('other forms are not affected by newsletter hourly limit', async t => {
+  const { env, rows } = setup(t);
+  for (let i = 0; i < 4; i++) {
+    const response = await handleForm(request('ask', { message: `Question ${i}` }), env, {}, NOW + i * 1000);
+    assert.equal(response.status, 201);
+  }
+  assert.equal(rows().length, 4);
 });

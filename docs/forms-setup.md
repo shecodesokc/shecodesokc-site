@@ -95,6 +95,58 @@ No names, email addresses or messages are forwarded. The chosen service must aut
 
 Rows are leased during sending, retried with backoff, and marked `failed` after five attempts. This is at-least-once delivery: crashes after remote acceptance can cause retries, so the receiver must deduplicate. Each ten-minute run retries at most ten eligible rows. An operator must inspect failed/pending rows; no external alerting service is configured here. Cleanup still runs if intake is disabled but its D1 binding remains configured.
 
+## Bot protection layers
+
+The form handler has layered defenses against bot spam:
+
+### 1. Honeypot field
+
+A hidden `website` field (off-screen, `aria-hidden`, `tabindex="-1"`, `autocomplete="off"`) is present on all forms. Real users never see or fill it. If a bot fills this field, the submission is silently accepted (returns 201) without saving to the database, sending confirmation emails or admin notifications. The bot believes it succeeded.
+
+### 2. Timing check
+
+Forms fetch a signed timing token from `/api/forms/token` when the page loads (via JavaScript). This token encodes the page load timestamp with an HMAC signature. When a submission includes this token and the elapsed time is under 3 seconds, the submission is silently dropped (returns 201 without saving). This catches bots that submit instantly.
+
+Users with JavaScript disabled do not get the timing token, so this check is skipped for them. The honeypot and other protections still apply.
+
+### 3. Per-IP newsletter rate limit
+
+Newsletter submissions are limited to 3 per IP address per rolling hour. Submissions over this limit are silently dropped (returns 201). This prevents subscription bombing where bots submit many addresses from a single IP.
+
+Other forms use the existing rate limits (5 per 10 minutes, 20 per day).
+
+### 4. Cloudflare Turnstile (optional)
+
+When configured, Turnstile adds an invisible or managed widget that verifies the user is human. This is the strongest protection but requires configuration.
+
+**To enable Turnstile:**
+
+1. Create a Turnstile widget in the Cloudflare dashboard (Security > Turnstile).
+2. Choose "Invisible" or "Managed" mode (not "Non-interactive").
+3. Add the allowed domains (e.g., `shecodesokc.com`, `shecodesokc-review.pages.dev`).
+
+4. Set environment variables:
+
+| Variable | Where | Description |
+|---|---|---|
+| `PUBLIC_TURNSTILE_SITE_KEY` | Pages build env, repository variable | The public site key from your Turnstile widget |
+| `TURNSTILE_SECRET_KEY` | Pages secret | The secret key from your Turnstile widget |
+
+For the build variable, add `PUBLIC_TURNSTILE_SITE_KEY` as a Repository Variable in GitHub (Settings > Secrets and variables > Actions > Variables). The deploy workflow reads it at build time.
+
+For the runtime secret, add `TURNSTILE_SECRET_KEY` as a secret in the Cloudflare Pages project (Settings > Environment variables > Add variable > Encrypt).
+
+5. Rebuild and deploy. The Turnstile widget will appear on all forms, and submissions without a valid token will be rejected with a clear error message.
+
+**Testing Turnstile locally:**
+
+Use the official test keys for local development:
+- Site key: `1x00000000000000000000AA` (always passes)
+- Secret key: `1x0000000000000000000000000000000AA` (always passes)
+- Secret key: `2x0000000000000000000000000000000AA` (always fails)
+
+These test keys skip the network verification call.
+
 ## Verification before launch
 
 1. Run `npm test` and `npm run build`. Unit tests exercise actual SQLite statements through a D1-shaped adapter and mocked requests, not production Cloudflare infrastructure.
